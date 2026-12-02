@@ -1,0 +1,79 @@
+{
+  "plugins": {
+    "agy-fast": {
+      "enabled": true
+    },
+    "swarm": {
+      "enabled": true
+    }
+  },
+  "sidecars": {
+    "agy-cockpit/agy-cockpit": {
+      "projectId": "5d77f2b1-e81f-4207-8638-fdaf851e5396",
+      "resolvedPermissions": {
+        "allowsUserInteractions": true
+      },
+      "schemaVersion": 1
+    },
+    "context-mode/dashboard": {
+      "projectId": "164ef0c6-741d-49bb-a066-f52cbb636568",
+      "resolvedPermissions": {
+        "allowsUserInteractions": true
+      },
+      "schemaVersion": 1
+    },
+    "swarm/swarm_board": {
+      "projectId": "be44bc91-ff7f-4be9-9888-e30fa9c3a06a",
+      "resolvedPermissions": {},
+      "schemaVersion": 1
+    }
+  },
+  "userSettings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO",
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    "browserJsExecutionPolicy": "BROWSER_JS_EXECUTION_POLICY_TURBO",
+    "conversationWidth": "CONVERSATION_WIDTH_DEFAULT",
+    "customThemeSeedsLight": {
+      "background": "#F9F9F9",
+      "foregroundOverride": "#101010",
+      "primary": "#007acc"
+    },
+    "enableTerminalSandbox": false,
+    "globalPermissionGrants": {
+      "allow": [
+        "command(.\\python-embed\\python.exe)",
+        "command(git status)",
+        "command(git branch)",
+        "command(git diff)",
+        "command(git show)",
+        "command(git commit)",
+        "command(git checkout)",
+        "command(Get-ChildItem)",
+        "command(Get-Command)",
+        "command(where)",
+        "command(cd)",
+        "command(npm view)",
+        "command(cmd.exe /c run.bat)",
+        "command(Invoke-WebRequest)",
+        "mcp(playwright/browser_snapshot)",
+        "mcp(playwright/browser_resize)",
+        "mcp(playwright/browser_tabs)",
+        "mcp(playwright/browser_handle_dialog)",
+        "mcp(playwright/browser_type)",
+        "mcp(playwright/browser_find)",
+        "mcp(playwright/browser_wait_for)",
+        "mcp(playwright/browser_press_key)",
+        "read_url(github.com)"
+      ]
+    },
+    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    "permissionGrantsV2Migrated": true,
+    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    "queuedMessageDeliveryStrategy": "MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE",
+    "remoteControlEnabled": false,
+    "sandboxEnabledAtV2Migration": false,
+    "themeMode": "THEME_MODE_INHERIT",
+    "useAiCredits": false,
+    "verboseConversationSteps": false
+  }
+}

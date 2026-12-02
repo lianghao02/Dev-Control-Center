@@ -27,6 +27,7 @@ Thumbs.db
 # Local agent backups & downloads
 backups/
 bridge-backups/
+exports/
 python_embed/
 python-embed/
 downloads/*

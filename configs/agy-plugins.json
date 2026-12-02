@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "description": "Antigravity (AGY) 公開可攜插件清單；不含任何個人 OAuth 憑證或本機路徑。",
+  "plugins": [
+    {
+      "name": "chrome-devtools-plugin",
+      "sourceType": "marketplace",
+      "target": "chrome-devtools-plugin@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Chrome DevTools MCP（前端除錯、LCP 與記憶體檢查）"
+    },
+    {
+      "name": "context7",
+      "sourceType": "marketplace",
+      "target": "context7@antigravity-plugins-partners",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "第三方套件與框架文件即時查詢"
+    },
+    {
+      "name": "firebase",
+      "sourceType": "marketplace",
+      "target": "firebase@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 登入或執行 npx firebase-tools login"
+    },
+    {
+      "name": "gcalendar",
+      "sourceType": "marketplace",
+      "target": "gcalendar@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 授權 Google Calendar 帳號"
+    },
+    {
+      "name": "gdocs",
+      "sourceType": "marketplace",
+      "target": "gdocs@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 授權 Google Docs 帳號"
+    },
+    {
+      "name": "gdrive",
+      "sourceType": "marketplace",
+      "target": "gdrive@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 授權 Google Drive 帳號"
+    },
+    {
+      "name": "gemini-api",
+      "sourceType": "marketplace",
+      "target": "gemini-api@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "authHint": "如需呼叫 Gemini API，請於新電腦本機設定環境變數（勿存進版控）"
+    },
+    {
+      "name": "google-antigravity-sdk",
+      "sourceType": "marketplace",
+      "target": "google-antigravity-sdk@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Google Antigravity Python SDK 開發支援"
+    },
+    {
+      "name": "gsheets",
+      "sourceType": "marketplace",
+      "target": "gsheets@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 授權 Google Sheets 帳號"
+    },
+    {
+      "name": "gslides",
+      "sourceType": "marketplace",
+      "target": "gslides@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": true,
+      "authHint": "新電腦請於 Plugins Manager 授權 Google Slides 帳號"
+    },
+    {
+      "name": "agy-fast",
+      "sourceType": "git",
+      "target": "https://github.com/INK-Q/agy-fast.git",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "批次搜尋、編輯與檢查 MCP（非官方公開開源插件）"
+    },
+    {
+      "name": "context-mode",
+      "sourceType": "git",
+      "target": "https://github.com/Domush/antigravity-plugin-context-mode.git",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Context Window 防爆保護插件（需 Node.js >= 22）"
+    },
+    {
+      "name": "agy-cockpit",
+      "sourceType": "bundle",
+      "target": "plugins/agy-cockpit",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "無公開 Marketplace 來源之本地插件，由本機匯出搬家包補充匯入"
+    },
+    {
+      "name": "swarm",
+      "sourceType": "builtin",
+      "target": "",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "內建多 Agent Swarm 旗標，於 config.json 啟用"
+    }
+  ]
+}

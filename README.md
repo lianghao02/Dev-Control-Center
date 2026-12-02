@@ -1,6 +1,6 @@
 # LiangHao Dev Control Center (開發控制中心)
 
-本 Repository 為 LiangHao 開發環境與多專案治理的中央控制中心。保存全域開發憲法 v8.7、16 個預設 Agent 技能庫（15 個共用 + 1 個 Antigravity 專用，內含 LiangHao 四大核心領域技能庫）、16 個開發 Repository 清單（含本中樞與其他 15 個專案），以及 Windows 環境檢查與設定同步腳本。目前版本為 **v1.8.0**。
+本 Repository 為 LiangHao 開發環境與多專案治理的中央控制中心。保存全域開發憲法 v8.7、16 個預設 Agent 技能庫（15 個共用 + 1 個 Antigravity 專用，內含 LiangHao 四大核心領域技能庫）、16 個開發 Repository 清單（含本中樞與其他 15 個專案），以及 Windows 環境檢查、設定同步與 Antigravity 跨機搬家腳本。目前版本為 **v1.9.0**。
 
 > 🌐 **公開專案展示入口**：所有作品集、Demo 與 GitHub Pages 頁面已獨立遷移至 [lianghao02/Project-Hub](https://github.com/lianghao02/Project-Hub)（展示站：[https://lianghao02.github.io/Project-Hub/](https://lianghao02.github.io/Project-Hub/)）。中央控制中心專注於環境與治理，不再兼任展示網站。
 
@@ -39,6 +39,7 @@
 | [2] | `SafeSync` | 補 Clone 缺少的專案 → 安全快轉 → 推送既有提交 | `scripts\workspace_sync_hub.ps1 -Action Auto` |
 | [3] | `AgentCheck`／`AgentSync` | 檢查或同步全域憲法與共用 Skills | `scripts\sync_codex.ps1 -CheckOnly`／`-Execute` |
 | [4] | `Environment` | 開發工具鏈與 Python 環境檢查 | `scripts\setup_environment_hub.ps1` |
+| [5] | `AgyCheck`／`AgySync`／`AgyExport` | 比對或套用 AGY 插件與脫敏設定、匯出新電腦搬家包（`.zip`） | `scripts\sync_agy_environment.ps1`／`scripts\export_agy_bundle.ps1` |
 
 多專案 Git 同步只由 `scripts\workspace_sync_hub.ps1` 負責（桌面應用建置與打包改由各專案自行維護，中樞專注於 AI 規範同步與專案清冊治理）。
 
@@ -100,7 +101,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action SafeSync
 # 部署 Codex、Antigravity、Claude Code 規則（先檢查差異，再正式同步）
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgentCheck
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgentSync
+
+# 同步 Antigravity 插件與可攜設定範本（若要帶本地插件與自訂偏好，建議改用原電腦匯出的 agy-portable-bundle-*.zip）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgyCheck
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgySync
 ```
+
+### 原電腦匯出搬家包（A + B 混搭流程）
+
+在原電腦執行 `[5] → 3`（或 `scripts\export_agy_bundle.ps1`），會於本機 `exports/`（已列入 `.gitignore`）產出不含 OAuth 憑證與個人絕對路徑的 `agy-portable-bundle-*.zip`（內含脫敏 `config.json`、無公開來源插件如 `agy-cockpit`、開源插件副本與 `0_新電腦一鍵安裝.bat`）。拿到新電腦解壓後雙擊 `0_新電腦一鍵安裝.bat` 即可一次完成中樞 Clone、`SafeSync`、`AgentSync` 與 AGY 插件／設定還原，最後僅需在 Plugins Manager 手動登入需 OAuth 授權的插件。若需額外冷備份本機對話紀錄，可另加 `-IncludeConversations` 產出獨立的 `agy-conversations-*.zip`（需先關閉 Antigravity）。
 
 同步會依 [development-repositories.json](development-repositories.json) 處理 16 個 Repository（含本中樞與其他 15 個專案），缺少的專案會 Clone 到本中樞的上一層資料夾。遇到既有未提交變更時會略過；遇到分支分歧時會繼續檢查其餘專案並於結尾列出，不會自動刪除任何本機資料夾，也不會強制覆蓋 Git 歷史。
 
