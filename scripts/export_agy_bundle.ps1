@@ -173,7 +173,13 @@ if ($RestoreConversations) {
         }
         $agyDataDir = Join-Path (Join-Path $env:USERPROFILE '.gemini') 'antigravity'
         New-Item -ItemType Directory -Path $agyDataDir -Force | Out-Null
-        Expand-Archive -LiteralPath $convZip.FullName -DestinationPath $agyDataDir -Force
+        $longZipScript = Join-Path $hubDir 'scripts\lib\longpath_zip.py'
+        if (Test-Path -LiteralPath $longZipScript -PathType Leaf) {
+            & python $longZipScript unpack $convZip.FullName $agyDataDir
+            if ($LASTEXITCODE -ne 0) { throw '還原對話紀錄壓縮包失敗。' }
+        } else {
+            Expand-Archive -LiteralPath $convZip.FullName -DestinationPath $agyDataDir -Force
+        }
         Write-Host "已還原對話紀錄壓縮包：$($convZip.Name) -> $agyDataDir" -ForegroundColor Green
     } else {
         Write-Warning "同目錄未找到 agy-conversations-*.zip，略過對話紀錄還原。"
@@ -220,10 +226,12 @@ if ($IncludeConversations) {
     }
 
     $convZipPath = Join-Path $OutputDir "agy-conversations-$stamp.zip"
+    $convTargetNames = @()
     $convTargets = @()
     foreach ($name in @('conversations', 'brain', 'annotations', 'implicit', 'knowledge', 'conversation_summaries.db', 'conversation_summaries.db-shm', 'conversation_summaries.db-wal')) {
         $p = Join-Path $agyDataDir $name
         if (Test-Path -LiteralPath $p) {
+            $convTargetNames += $name
             $convTargets += $p
         }
     }
@@ -231,7 +239,16 @@ if ($IncludeConversations) {
         throw '沒有找到可備份的對話紀錄檔案。'
     }
     if (Test-Path -LiteralPath $convZipPath) { Remove-Item -LiteralPath $convZipPath -Force }
-    Compress-Archive -Path $convTargets -DestinationPath $convZipPath -CompressionLevel Fast
+    $longZipScript = Join-Path $homeRepo 'scripts\lib\longpath_zip.py'
+    $pythonCmd = Get-Command 'python' -ErrorAction SilentlyContinue
+    if ($null -ne $pythonCmd -and (Test-Path -LiteralPath $longZipScript -PathType Leaf)) {
+        & $pythonCmd.Source $longZipScript pack $agyDataDir $convZipPath @convTargetNames
+        if ($LASTEXITCODE -ne 0) {
+            throw '對話紀錄長路徑封存失敗。'
+        }
+    } else {
+        Compress-Archive -Path $convTargets -DestinationPath $convZipPath -CompressionLevel Fastest
+    }
     $mb = [math]::Round((Get-Item -LiteralPath $convZipPath).Length / 1MB, 2)
     Write-Output "已匯出對話紀錄冷備份包：$convZipPath ($mb MB)"
 }

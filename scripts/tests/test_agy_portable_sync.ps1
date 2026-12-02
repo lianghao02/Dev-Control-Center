@@ -143,9 +143,39 @@ try {
                  (-not ($templateStr -match 'chia-hao|xh-chiahao')) -and
                  ($devHubRaw -match "'AgyCheck'") -and ($devHubRaw -match "'AgySync'") -and ($devHubRaw -match "'AgyExport'")
     Report-Test '6. 中樞清單與範本潔淨度測試' $centralOk 'agy-plugins.json 完整、範本無本機個資、dev-hub 選單整合完成'
+    # 6. 測試 export_agy_bundle.ps1 -IncludeConversations（含超過 Windows MAX_PATH 260 字元的長路徑壓縮與還原）
+    $mockAgyData = Join-Path $mockOldProfile '.gemini\antigravity'
+    $longRelDir = 'brain\de153c76-9ec5-47b4-8d03-b969cfe6d1d7\scratch\dry_run_231_tmp\fake_app\resources\app.asar.unpacked\node_modules\chrome-devtools-mcp\build\src\third_party\issue-descriptions'
+    $longLeafName = 'CoepCoopSandboxedIframeCannotNavigateToCoopPage.md'
+    $longFullDir = Join-Path $mockAgyData $longRelDir
+    $longFullFile = '\\?\' + (Join-Path $longFullDir $longLeafName)
+    New-Item -ItemType Directory -Path (Join-Path $mockAgyData 'conversations') -Force | Out-Null
+    [void](New-Item -ItemType Directory -Path ('\\?\' + $longFullDir) -Force)
+    [IO.File]::WriteAllText((Join-Path $mockAgyData 'conversations\sample.pb'), 'conv', [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($longFullFile, 'long-path-content', [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $mockAgyData 'conversation_summaries.db'), 'sqlite', [Text.UTF8Encoding]::new($false))
+    $convExportDir = Join-Path $tempRoot 'conv-exports'
+    & $exportScript -ProfileRoot $mockOldProfile -OutputDir $convExportDir -IncludeConversations -Force | Out-Null
+    $convZipFile = Get-ChildItem -LiteralPath $convExportDir -Filter 'agy-conversations-*.zip' -File | Select-Object -First 1
+    $convUnzipped = Join-Path $tempRoot 'conv-unzipped'
+    $longZipScript = Join-Path $homeRepo 'scripts\lib\longpath_zip.py'
+    if ($convZipFile) {
+        & python $longZipScript unpack $convZipFile.FullName $convUnzipped
+    }
+    $restoredLongFile = '\\?\' + (Join-Path (Join-Path $convUnzipped $longRelDir) $longLeafName)
+    $convOk = ($null -ne $convZipFile) -and
+              (Test-Path -LiteralPath (Join-Path $convUnzipped 'conversations\sample.pb')) -and
+              (Test-Path -LiteralPath $restoredLongFile) -and
+              (Test-Path -LiteralPath (Join-Path $convUnzipped 'conversation_summaries.db'))
+    Report-Test '7. 對話紀錄冷備份壓縮測試' $convOk 'export_agy_bundle.ps1 -IncludeConversations 與 longpath_zip.py 可正常封存及還原 >260 字元長路徑'
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+        $longZipCleanup = Join-Path $homeRepo 'scripts\lib\longpath_zip.py'
+        if ((Get-Command 'python' -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $longZipCleanup -PathType Leaf)) {
+            & python $longZipCleanup rmtree $tempRoot
+        } else {
+            Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
