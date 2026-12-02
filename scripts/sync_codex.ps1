@@ -51,8 +51,11 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
     $targetHash = if (Test-Path -LiteralPath $Target) { Get-TreeHash $Target } else { $null }
     $knownHash = if ($Old.ContainsKey($Target)) { $Old[$Target] } else { $null }
 
-    $New[$Target] = $sourceHash
-    if ($targetHash -eq $sourceHash) { Write-Output "Current: $Target"; return }
+    if ($targetHash -eq $sourceHash) {
+        $New[$Target] = $sourceHash
+        Write-Output "Current: $Target"
+        return $false
+    }
 
     $isEmptyFile = $false
     if ($targetHash -and (Test-Path -LiteralPath $Target -PathType Leaf)) {
@@ -65,14 +68,14 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
     if ($CheckOnly) {
         if ($targetHash -and -not $knownHash -and -not $isEmptyFile) {
             Write-Warning "Unmanaged (未受管項目，正式同步需 -Force): $Target"
-            return
+            return $false
         }
         if ($targetHash -and $knownHash -and $targetHash -ne $knownHash) {
             Write-Warning "Modified (曾被修改，正式同步需 -Force): $Target"
-            return
+            return $false
         }
         Write-Output "Pending: $Target"
-        return
+        return $false
     }
 
     if ($targetHash -and -not $knownHash -and -not $Force -and -not $isEmptyFile) {
@@ -101,76 +104,109 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
     } else {
         [IO.File]::WriteAllText($Target, $Content, [Text.UTF8Encoding]::new($false))
     }
+    $New[$Target] = $sourceHash
     Write-Output "Synced: $Target"
+    return $true
 }
 
-$old = @{}
-if (Test-Path -LiteralPath $manifestPath) {
-    $saved = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($item in $saved.items) { $old[[string]$item.target] = [string]$item.hash }
-}
-$new = @{}
-# 選擇性同步仍保留其他既有受管項目的雜湊。
-foreach ($target in $old.Keys) { $new[$target] = $old[$target] }
-$items = @(
-    @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $codexHome 'AGENTS.md' },
-    @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $antigravityHome 'AGENTS.md' }
-)
-# Claude Code 以 @ 匯入語法即時讀取中央憲法，憲法修訂後不需重新部署此檔。
-$constitutionPath = [IO.Path]::GetFullPath((Join-Path $homeRepo 'configs\AGENTS.md')).Replace('\', '/')
-$claudeMdContent = @(
-    '<!-- 由 00_Dev-Control-Center\scripts\sync_codex.ps1 產生；請勿手動修改，全域憲法請改 configs/AGENTS.md -->',
-    "@$constitutionPath",
-    ''
-) -join "`n"
-$items += @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $claudeHome 'CLAUDE.md'; Content = $claudeMdContent }
-$mcpConfigSrc = Join-Path $homeRepo 'configs\mcp_config.json'
-if (-not $SkipMcpConfig -and (Test-Path -LiteralPath $mcpConfigSrc -PathType Leaf)) {
-    $mcpConfigContent = Get-Content -LiteralPath $mcpConfigSrc -Raw -Encoding UTF8
-    if ($mcpConfigContent -notmatch '__HOME_REPO__') {
-        throw "MCP 設定缺少 __HOME_REPO__ 路徑權杖：$mcpConfigSrc"
-    }
-    $resolvedHomeRepo = [IO.Path]::GetFullPath($homeRepo).Replace('\', '/')
-    $mcpConfigContent = $mcpConfigContent.Replace('__HOME_REPO__', $resolvedHomeRepo)
-    $items += @{ Source = $mcpConfigSrc; Target = Join-Path $antigravityHome 'mcp_config.json'; Content = $mcpConfigContent }
-}
-$items += $skillPlan.Items
-$availableConfigSkillDirs = Get-ChildItem -LiteralPath (Join-Path $homeRepo 'configs\skills') -Directory -ErrorAction SilentlyContinue
-$availableRootSkillDirs = Get-ChildItem -LiteralPath (Join-Path $homeRepo 'skills') -Directory -ErrorAction SilentlyContinue
-$allSkillDirs = @($availableConfigSkillDirs) + @($availableRootSkillDirs)
-foreach ($dir in $allSkillDirs) {
-    if (-not $skillPlan.Assigned.ContainsKey($dir.Name)) {
-        Write-Warning "發現未分流的 Skill 目錄 [$($dir.Name)]，未包含於 configs\skills-manifest.json 中。"
-    }
-}
-foreach ($item in $items) {
-    $content = if ($item.ContainsKey('Content')) { $item['Content'] } else { $null }
-    Sync-ManagedItem $item.Source $item.Target $old $new $content
-}
-
-if (-not $CheckOnly -and $PruneBackups) {
-    $backupBase = Join-Path $codexHome 'bridge-backups'
-    if (Test-Path -LiteralPath $backupBase) {
-        $oldBackups = Get-ChildItem -LiteralPath $backupBase -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip 10
-        foreach ($oldBackup in $oldBackups) {
-            Remove-Item -LiteralPath $oldBackup.FullName -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
-}
-
+$syncMutex = $null
+$hasMutex = $false
 if (-not $CheckOnly) {
-    $result = [ordered]@{
-        schemaVersion = 1
-        source = $homeRepo
-        generatedAt = (Get-Date).ToString('o')
-        excluded = @{
-            codexStandaloneSkills = '.codex\skills is preserved for individual local Skills and is not overwritten by this shared deployment.'
-            codexSystemSkills = '.codex\skills\.system is managed by Codex and is never overwritten.'
-            routing = 'configs\skills-manifest.json controls shared, Codex-only, and Antigravity-only Skill deployment. Shared Skills are also deployed to .claude\skills.'
-        }
-        items = @($new.Keys | Sort-Object | ForEach-Object { [ordered]@{ target = $_; hash = $new[$_] } })
+    $profileHash = (Get-TextHash ([IO.Path]::GetFullPath($env:USERPROFILE).ToLowerInvariant())).Substring(0, 16)
+    $syncMutex = [System.Threading.Mutex]::new($false, "Local\DevControlCenter-SyncCodex-$profileHash")
+    try {
+        $hasMutex = $syncMutex.WaitOne(60000)
+    } catch [System.Threading.AbandonedMutexException] {
+        $hasMutex = $true
     }
-    $json = $result | ConvertTo-Json -Depth 5
-    [System.IO.File]::WriteAllText($manifestPath, $json, [System.Text.UTF8Encoding]::new($false))
-    Write-Output "Manifest: $manifestPath"
+    if (-not $hasMutex) {
+        throw '無法取得同步鎖定（可能有另一組同步正在執行），請稍後再試。'
+    }
+}
+
+try {
+    $old = @{}
+    if (Test-Path -LiteralPath $manifestPath) {
+        $saved = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($item in $saved.items) { $old[[string]$item.target] = [string]$item.hash }
+    }
+    $new = @{}
+    # 選擇性同步仍保留其他既有受管項目的雜湊。
+    foreach ($target in $old.Keys) { $new[$target] = $old[$target] }
+    $items = @(
+        @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $codexHome 'AGENTS.md' },
+        @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $antigravityHome 'AGENTS.md' }
+    )
+    # Claude Code 以 @ 匯入語法即時讀取中央憲法，憲法修訂後不需重新部署此檔。
+    $constitutionPath = [IO.Path]::GetFullPath((Join-Path $homeRepo 'configs\AGENTS.md')).Replace('\', '/')
+    $claudeMdContent = @(
+        '<!-- 由 00_Dev-Control-Center\scripts\sync_codex.ps1 產生；請勿手動修改，全域憲法請改 configs/AGENTS.md -->',
+        "@$constitutionPath",
+        ''
+    ) -join "`n"
+    $items += @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $claudeHome 'CLAUDE.md'; Content = $claudeMdContent }
+    $mcpConfigSrc = Join-Path $homeRepo 'configs\mcp_config.json'
+    if (-not $SkipMcpConfig -and (Test-Path -LiteralPath $mcpConfigSrc -PathType Leaf)) {
+        $mcpConfigContent = Get-Content -LiteralPath $mcpConfigSrc -Raw -Encoding UTF8
+        if ($mcpConfigContent -notmatch '__HOME_REPO__') {
+            throw "MCP 設定缺少 __HOME_REPO__ 路徑權杖：$mcpConfigSrc"
+        }
+        $resolvedHomeRepo = [IO.Path]::GetFullPath($homeRepo).Replace('\', '/')
+        $mcpConfigContent = $mcpConfigContent.Replace('__HOME_REPO__', $resolvedHomeRepo)
+        $items += @{ Source = $mcpConfigSrc; Target = Join-Path $antigravityHome 'mcp_config.json'; Content = $mcpConfigContent }
+    }
+    $items += $skillPlan.Items
+    $availableConfigSkillDirs = Get-ChildItem -LiteralPath (Join-Path $homeRepo 'configs\skills') -Directory -ErrorAction SilentlyContinue
+    $availableRootSkillDirs = Get-ChildItem -LiteralPath (Join-Path $homeRepo 'skills') -Directory -ErrorAction SilentlyContinue
+    $allSkillDirs = @($availableConfigSkillDirs) + @($availableRootSkillDirs)
+    foreach ($dir in $allSkillDirs) {
+        if (-not $skillPlan.Assigned.ContainsKey($dir.Name)) {
+            Write-Warning "發現未分流的 Skill 目錄 [$($dir.Name)]，未包含於 configs\skills-manifest.json 中。"
+        }
+    }
+
+    $manifestDirty = $false
+    try {
+        foreach ($item in $items) {
+            $content = if ($item.ContainsKey('Content')) { $item['Content'] } else { $null }
+            $changed = Sync-ManagedItem $item.Source $item.Target $old $new $content
+            if ($changed) { $manifestDirty = $true }
+        }
+
+        if (-not $CheckOnly -and $PruneBackups) {
+            $backupBase = Join-Path $codexHome 'bridge-backups'
+            if (Test-Path -LiteralPath $backupBase) {
+                $oldBackups = Get-ChildItem -LiteralPath $backupBase -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip 10
+                foreach ($oldBackup in $oldBackups) {
+                    Remove-Item -LiteralPath $oldBackup.FullName -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    } finally {
+        # 即使中途失敗，也立即寫回已完成部署項目的雜湊，避免下次重跑被誤判為使用者改動而卡死。
+        if (-not $CheckOnly -and ($manifestDirty -or -not (Test-Path -LiteralPath $manifestPath))) {
+            $result = [ordered]@{
+                schemaVersion = 1
+                source = $homeRepo
+                generatedAt = (Get-Date).ToString('o')
+                excluded = @{
+                    codexStandaloneSkills = '.codex\skills is preserved for individual local Skills and is not overwritten by this shared deployment.'
+                    codexSystemSkills = '.codex\skills\.system is managed by Codex and is never overwritten.'
+                    routing = 'configs\skills-manifest.json controls shared, Codex-only, and Antigravity-only Skill deployment. Shared Skills are also deployed to .claude\skills.'
+                }
+                items = @($new.Keys | Sort-Object | ForEach-Object { [ordered]@{ target = $_; hash = $new[$_] } })
+            }
+            $json = $result | ConvertTo-Json -Depth 5
+            New-Item -ItemType Directory -Path (Split-Path -Parent $manifestPath) -Force | Out-Null
+            [System.IO.File]::WriteAllText($manifestPath, $json, [System.Text.UTF8Encoding]::new($false))
+            Write-Output "Manifest: $manifestPath"
+        }
+    }
+} finally {
+    if ($hasMutex -and $null -ne $syncMutex) {
+        try { $syncMutex.ReleaseMutex() } catch {}
+    }
+    if ($null -ne $syncMutex) {
+        $syncMutex.Dispose()
+    }
 }

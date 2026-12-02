@@ -10,6 +10,12 @@ function Get-SkillDeploymentPlan([string]$RepositoryRoot, [string]$UserProfile) 
     if ($manifest.schemaVersion -ne 2) {
         throw "不支援的 Skill 分流版本：$($manifest.schemaVersion)"
     }
+    foreach ($field in @('shared', 'codexOnly', 'antigravityOnly')) {
+        $rawVal = $manifest.$field
+        if ($null -eq $rawVal -or ($rawVal -is [string]) -or -not ($rawVal -is [System.Collections.IEnumerable])) {
+            throw "Manifest 欄位 [$field] 必須為字串陣列。"
+        }
+    }
     $roots = [ordered]@{
         'Codex' = Join-Path $UserProfile '.agents\skills'
         'Antigravity' = Join-Path $UserProfile '.gemini\config\skills'
@@ -23,7 +29,7 @@ function Get-SkillDeploymentPlan([string]$RepositoryRoot, [string]$UserProfile) 
     $assigned = @{}
     $items = foreach ($group in $groups) {
         foreach ($name in $group.Skills) {
-            if ($name -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
+            if (-not ($name -is [string]) -or $name -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
                 throw "無效的 Skill 名稱：$name"
             }
             if ($assigned.ContainsKey($name)) {
@@ -35,6 +41,17 @@ function Get-SkillDeploymentPlan([string]$RepositoryRoot, [string]$UserProfile) 
                 @{ Name = $name; Platform = $platform; Source = $source; Target = Join-Path $roots[$platform] $name }
             }
         }
+    }
+    $skillsDir = Join-Path $RepositoryRoot 'configs\skills'
+    if (Test-Path -LiteralPath $skillsDir -PathType Container) {
+        foreach ($dir in Get-ChildItem -LiteralPath $skillsDir -Directory) {
+            if (-not $assigned.ContainsKey($dir.Name)) {
+                throw "發現未分流的 Skill 目錄 [$($dir.Name)]，未包含於 configs\skills-manifest.json 中。"
+            }
+        }
+    }
+    if (-not $assigned.ContainsKey('lianghao-development') -or $assigned['lianghao-development'] -ne '共用') {
+        throw '核心 Skill [lianghao-development] 必須配置於 Manifest 的共用分流中。'
     }
     return @{ Roots = $roots; Assigned = $assigned; Items = @($items) }
 }

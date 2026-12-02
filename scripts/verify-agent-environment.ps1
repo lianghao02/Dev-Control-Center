@@ -148,11 +148,24 @@ try {
 
     # 解析器可能指向另一份工作區，需核對其核心 Skill 與部署來源一致。
     $canonical = Join-Path (Split-Path -Parent $PSScriptRoot) 'configs\skills\lianghao-development'
-    if ($report.ResolverPass -and $sourceHashes.ContainsKey($canonical) -and
-        $report.SkillHome -ne $canonical -and (Get-TreeHash $report.SkillHome) -ne $sourceHashes[$canonical]) {
+    if (-not $sourceHashes.ContainsKey($canonical)) {
+        $report.AutomaticSkillDeployment = 'FAIL'
+        $report.CheckDetails += "[FAIL] 部署清單未涵蓋核心 Skill：$canonical"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+    } elseif ($report.ResolverPass -and $report.SkillHome -ne $canonical -and
+              (Get-TreeHash $report.SkillHome) -ne $sourceHashes[$canonical]) {
         $report.AutomaticSkillDeployment = 'FAIL'
         $report.CheckDetails += "[FAIL] Resolver 選取的 lianghao-development 與中央部署來源內容不同：$($report.SkillHome)"
         Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+    }
+
+    # 重新確認檢查期間中央來源未被並發修改
+    foreach ($srcPath in @($sourceHashes.Keys)) {
+        if ((Get-TreeHash $srcPath) -ne $sourceHashes[$srcPath]) {
+            $report.AutomaticSkillDeployment = 'FAIL'
+            $report.CheckDetails += "[FAIL] 驗證期間中央來源發生異動：$srcPath"
+            Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+        }
     }
 } catch {
     $report.AutomaticSkillDeployment = 'FAIL'

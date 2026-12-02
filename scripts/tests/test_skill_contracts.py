@@ -22,7 +22,8 @@ class SkillContractsTest(unittest.TestCase):
         self.manifest.write_text(json.dumps({"schemaVersion": 2, "shared": ["example"],
                                             "codexOnly": [], "antigravityOnly": []}), encoding="utf-8")
         self.skill = self.home / "SKILL.md"
-        self.skill.write_text("---\nname: example\ndescription: >\n  範例流程與觸發條件\n---\n", encoding="utf-8")
+        self.base_skill_text = "---\nname: example\ndescription: 範例流程與觸發條件\n---\n"
+        self.skill.write_text(self.base_skill_text, encoding="utf-8")
 
     def errors(self):
         return contracts.check(self.root)[0]
@@ -48,7 +49,9 @@ class SkillContractsTest(unittest.TestCase):
         for content in ['---\nname: example\nname: duplicate\ndescription: x\n---\n',
                         '---\nname: example\ndescription: x\nhooks: on\n---\n',
                         '---\nname: other\ndescription: x\n---\n',
-                        '---\nname: example\ndescription:\n---\n']:
+                        '---\nname: example\ndescription:\n---\n',
+                        '---\nname: example\ndescription: >\n  多行摺疊說明\n---\n',
+                        '---\nname: example\ndescription: |\n  多行保留說明\n---\n']:
             with self.subTest(content=content):
                 self.skill.write_text(content, encoding="utf-8")
                 self.assertTrue(self.errors())
@@ -56,8 +59,9 @@ class SkillContractsTest(unittest.TestCase):
     def test_missing_and_escaping_links(self):
         for ref in ['references/missing.md', '../../../../outside.md']:
             with self.subTest(ref=ref):
-                self.skill.write_text(self.skill.read_text(encoding="utf-8") + f'\n[錯誤引用]({ref})\n', encoding="utf-8")
-                self.assertTrue(any('無效相對連結' in e for e in self.errors()))
+                self.skill.write_text(self.base_skill_text + f'\n[錯誤引用]({ref})\n', encoding="utf-8")
+                errors = self.errors()
+                self.assertTrue(any(f'無效相對連結 {ref}' in e for e in errors), errors)
 
     def test_relative_reference_and_code_fence(self):
         (self.home / 'references').mkdir()
@@ -87,9 +91,10 @@ class SkillContractsTest(unittest.TestCase):
             stream.write("[清單][os]\n\n[os]: references/valid.md#雙系統驗收\n")
         self.assertFalse(self.errors())
         with self.skill.open("a", encoding="utf-8") as stream:
-            stream.write("[錯誤](references/valid.md#不存在的章節)\n[missing]: references/missing.md\n")
+            stream.write("[錯誤](references/valid.md#不存在的章節)\n[缺定義][unregistered]\n[missing]: references/missing.md\n")
         errors = self.errors()
         self.assertTrue(any("找不到 Markdown 章節" in e for e in errors))
+        self.assertTrue(any("找不到參考式連結定義 [unregistered]" in e for e in errors))
         self.assertTrue(any("無效相對連結 references/missing.md" in e for e in errors))
 
 

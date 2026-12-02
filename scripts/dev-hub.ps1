@@ -78,8 +78,8 @@ function Show-DevHubMenu {
     Write-Host '    改過 configs 資料夾後使用；可先只比對差異' -ForegroundColor DarkGray
     Write-Host '[4] 檢查電腦上的開發工具是否齊全'
     Write-Host '    Git、.NET、Python 等' -ForegroundColor DarkGray
-    Write-Host '[5] 同步／匯出 Antigravity 插件與新電腦搬家包'
-    Write-Host '    只比對差異、從清單安裝插件套設定，或匯出本機脫敏搬家包 (.zip)' -ForegroundColor DarkGray
+    Write-Host '[5] 同步／匯出 Antigravity 外掛與新電腦搬家包'
+    Write-Host '    只比對差異、從清單安裝外掛套設定，或匯出本機脫敏搬家包 (.zip)' -ForegroundColor DarkGray
     Write-Host '[Q] 離開'
     Write-Host ''
     Write-Host '=========================================' -ForegroundColor Cyan
@@ -109,9 +109,9 @@ while ($true) {
             }
             '4' { Invoke-DevHubAction -SelectedAction 'Environment' }
             '5' {
-                Write-Host '  1 = 只比對 AGY 插件與設定差異 (-CheckOnly)'
-                Write-Host '  2 = 套用公開清單插件與脫敏設定 (-Execute)'
-                Write-Host '  3 = 匯出本機脫敏搬家包 (.zip，含本地插件與開工腳本)'
+                Write-Host '  1 = 只比對 AGY 外掛與設定差異 (-CheckOnly)'
+                Write-Host '  2 = 套用公開清單外掛與脫敏設定 (-Execute)'
+                Write-Host '  3 = 匯出本機脫敏搬家包 (.zip，含本地外掛與開工腳本)'
                 $agyChoice = (Read-Host '請輸入 1、2 或 3（其他鍵取消）').Trim()
                 if ($agyChoice -eq '1') { Invoke-DevHubAction -SelectedAction 'AgyCheck' }
                 elseif ($agyChoice -eq '2') { Invoke-DevHubAction -SelectedAction 'AgySync' }

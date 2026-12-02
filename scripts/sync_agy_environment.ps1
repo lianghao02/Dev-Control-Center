@@ -39,7 +39,7 @@ $templateConfigPath = if ([string]::IsNullOrWhiteSpace($ConfigPath)) {
 }
 
 if (-not (Test-Path -LiteralPath $pluginManifestPath -PathType Leaf)) {
-    throw "找不到 AGY 插件清單：$pluginManifestPath"
+    throw "找不到 AGY 外掛清單：$pluginManifestPath"
 }
 if (-not $SkipConfig -and -not (Test-Path -LiteralPath $templateConfigPath -PathType Leaf)) {
     throw "找不到 AGY 設定範本：$templateConfigPath"
@@ -54,7 +54,7 @@ $authReminders = [System.Collections.Generic.List[object]]::new()
 $bundleMissing = [System.Collections.Generic.List[string]]::new()
 
 Write-Output '================================================='
-Write-Output ' Antigravity (AGY) 插件與環境設定同步'
+Write-Output ' Antigravity (AGY) 外掛與環境設定同步'
 Write-Output " 模式：$(if ($CheckOnly) { '唯讀檢查 (-CheckOnly)' } else { '正式套用 (-Execute)' })"
 Write-Output " 目標設定目錄：$geminiConfigDir"
 Write-Output '================================================='
@@ -120,7 +120,7 @@ if (-not $SkipPlugins) {
                 if ($canInvokeAgyCli) {
                     Write-Output "Installing plugin from bundle: $name"
                     & $agyCli plugin install $bundleCandidate
-                    if ($LASTEXITCODE -ne 0) { throw "安裝插件失敗：$name ($bundleCandidate)" }
+                    if ($LASTEXITCODE -ne 0) { throw "安裝外掛失敗：$name ($bundleCandidate)" }
                 } else {
                     New-Item -ItemType Directory -Path $installedPluginsDir -Force | Out-Null
                     Copy-Item -LiteralPath $bundleCandidate -Destination $pluginDir -Recurse -Force
@@ -141,7 +141,7 @@ if (-not $SkipPlugins) {
 
             if ($sourceType -eq 'git') {
                 if (-not $canInvokeAgyCli) {
-                    throw "找不到 agy CLI，且未提供離線插件備份，無法安裝 Git 插件：$name"
+                    throw "找不到 agy CLI，且未提供離線外掛備份，無法安裝 Git 外掛：$name"
                 }
                 if (-not $tempCloneRoot) {
                     $tempCloneRoot = Join-Path ([IO.Path]::GetTempPath()) ("agy-plugin-clone-" + [Guid]::NewGuid().ToString('N'))
@@ -150,14 +150,14 @@ if (-not $SkipPlugins) {
                 $cloneDir = Join-Path $tempCloneRoot $name
                 Write-Output "Cloning open-source plugin: $target"
                 & git clone --depth 1 $target $cloneDir
-                if ($LASTEXITCODE -ne 0) { throw "Git clone 插件失敗：$target" }
+                if ($LASTEXITCODE -ne 0) { throw "Git clone 外掛失敗：$target" }
                 & $agyCli plugin install $cloneDir
-                if ($LASTEXITCODE -ne 0) { throw "安裝 Git 插件失敗：$name" }
+                if ($LASTEXITCODE -ne 0) { throw "安裝 Git 外掛失敗：$name" }
                 continue
             }
 
             if ($sourceType -eq 'bundle') {
-                Write-Warning "跳過本地插件 [$name]：未提供離線搬家包路徑（-BundlePluginsDir）。"
+                Write-Warning "跳過本地外掛 [$name]：未提供離線搬家包路徑（-BundlePluginsDir）。"
                 $bundleMissing.Add($name)
             }
         }
@@ -194,7 +194,7 @@ if (-not $SkipConfig) {
 
 if ($bundleMissing.Count -gt 0) {
     Write-Output ''
-    Write-Output "提醒：以下本地插件無公開來源，請使用本機匯出搬家包搭配 -BundlePluginsDir 匯入：$($bundleMissing -join '、')"
+    Write-Output "提醒：以下本地外掛無公開來源，請使用本機匯出搬家包搭配 -BundlePluginsDir 匯入：$($bundleMissing -join '、')"
 }
 
 if ($authReminders.Count -gt 0) {

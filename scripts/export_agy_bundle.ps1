@@ -52,7 +52,7 @@ try {
     $sanitizedOutPath = Join-Path $stageConfigDir 'agy-config.sanitized.json'
     Write-OrderedTableAsJson -Path $sanitizedOutPath -Data $sanitizedConfig
 
-    # 2. 匯出無公開 Marketplace 來源的本地／開源插件（略過含舊電腦路徑的 install_meta.json）
+    # 2. 匯出無公開 Marketplace 來源的本地／開源外掛（略過含舊電腦路徑的 install_meta.json）
     $marketplaceSet = @{}
     if (Test-Path -LiteralPath $pluginManifestPath -PathType Leaf) {
         $manifest = Read-JsonAsOrderedTable $pluginManifestPath
@@ -160,10 +160,10 @@ Write-Host '>> 步驟 2/3：部署全域憲法、16 套 Skills 與共用 MCP (Ag
 if ($LASTEXITCODE -ne 0) { throw 'AgentSync 執行失敗。' }
 
 Write-Host ''
-Write-Host '>> 步驟 3/3：安裝 AGY 插件並套用脫敏設定檔...' -ForegroundColor Cyan
+Write-Host '>> 步驟 3/3：安裝 AGY 外掛並套用脫敏設定檔...' -ForegroundColor Cyan
 $agySyncScript = Join-Path (Join-Path $hubDir 'scripts') 'sync_agy_environment.ps1'
 & $psExe -NoProfile -ExecutionPolicy Bypass -File $agySyncScript -Execute -BundlePluginsDir (Join-Path $PSScriptRoot 'plugins') -ConfigPath (Join-Path (Join-Path $PSScriptRoot 'config') 'agy-config.sanitized.json')
-if ($LASTEXITCODE -ne 0) { throw 'AGY 插件與設定同步失敗。' }
+if ($LASTEXITCODE -ne 0) { throw 'AGY 外掛與設定同步失敗。' }
 
 if ($RestoreConversations) {
     $convZip = Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'agy-conversations-*.zip' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -183,7 +183,7 @@ if ($RestoreConversations) {
 Write-Host ''
 Write-Host '=================================================' -ForegroundColor Green
 Write-Host ' 新電腦 AGY 環境已就緒！' -ForegroundColor Green
-Write-Host ' 最後請開啟 Antigravity，在 Plugins Manager 手動登入需 OAuth 授權的插件：' -ForegroundColor Yellow
+Write-Host ' 最後請開啟 Antigravity，在 Plugins Manager 手動登入需 OAuth 授權的外掛：' -ForegroundColor Yellow
 Write-Host '   gcalendar / gdocs / gdrive / gsheets / gslides / firebase' -ForegroundColor Yellow
 Write-Host '=================================================' -ForegroundColor Green
 '@
@@ -203,7 +203,7 @@ Write-Host '=================================================' -ForegroundColor 
     Compress-Archive -Path (Join-Path $stagingRoot '*') -DestinationPath $bundleZipPath -CompressionLevel Optimal
 
     Write-Output "已匯出輕量 AGY 搬家包：$bundleZipPath"
-    Write-Output "內含脫敏設定檔與插件（共 $($exportedPlugins.Count) 個）：$($exportedPlugins -join '、')"
+    Write-Output "內含脫敏設定檔與外掛（共 $($exportedPlugins.Count) 個）：$($exportedPlugins -join '、')"
 } finally {
     if (Test-Path -LiteralPath $stagingRoot) {
         Remove-Item -LiteralPath $stagingRoot -Recurse -Force -ErrorAction SilentlyContinue

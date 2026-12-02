@@ -187,13 +187,14 @@ New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
     if ($versionScriptExists) {
         $pyCmd = Get-Command python.exe, py.exe -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($pyCmd) {
-            $proc = Start-Process -FilePath $pyCmd.Source -ArgumentList @($versionScript) -NoNewWindow -Wait -PassThru
-            if ($proc.ExitCode -eq 0) {
+            $versionOutput = @(& $pyCmd.Source $versionScript 2>&1) -join "`n"
+            Write-Host $versionOutput
+            if ($LASTEXITCODE -eq 0 -and ($versionOutput -match '00_Dev-Control-Center') -and ($versionOutput -match '09_PaperSwitch')) {
                 $versionCheckPass = $true
             }
         }
     }
-    Report-Test "7. 發布前版本一致性檢查測試" ($versionScriptExists -and $versionCheckPass) "成功執行 check_release_versions.py，ExitCode 為 0，未發現版本矛盾"
+    Report-Test "7. 發布前版本一致性檢查測試" ($versionScriptExists -and $versionCheckPass) "成功執行 check_release_versions.py，ExitCode 為 0 且確認已檢查列管專案"
 
     # 10. 測試：專案版本解析功能 Get-RepositoryVersion (任務 1)
     $vCenter = Get-RepositoryVersion $homeRepo

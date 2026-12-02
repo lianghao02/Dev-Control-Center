@@ -3,8 +3,8 @@
 ## 🚀 v1.9.0 (2026-12-02)
 
 - **Antigravity (AGY) 跨機搬家與環境同步（A + B 架構）**：
-  - 新增公開標準清單與脫敏範本：[configs/agy-plugins.json](configs/agy-plugins.json)（10 套 Marketplace、2 套 Git 開源、1 套搬家包本地插件與內建 `swarm` 旗標）與 [configs/agy-config.template.json](configs/agy-config.template.json)。
-  - 新增 [scripts/lib/agy-environment.ps1](scripts/lib/agy-environment.ps1) 與 [scripts/sync_agy_environment.ps1](scripts/sync_agy_environment.ps1)，支援 `-CheckOnly` 唯讀比對、`-Execute` 安裝插件與安全合併設定（保留既有憑證與去重權限白名單）。
+  - 新增公開標準清單與脫敏範本：[configs/agy-plugins.json](configs/agy-plugins.json)（10 套 Marketplace、2 套 Git 開源、1 套搬家包本地外掛與內建 `swarm` 旗標）與 [configs/agy-config.template.json](configs/agy-config.template.json)。
+  - 新增 [scripts/lib/agy-environment.ps1](scripts/lib/agy-environment.ps1) 與 [scripts/sync_agy_environment.ps1](scripts/sync_agy_environment.ps1)，支援 `-CheckOnly` 唯讀比對、`-Execute` 安裝外掛與安全合併設定（保留既有憑證與去重權限白名單）。
   - 新增 [scripts/export_agy_bundle.ps1](scripts/export_agy_bundle.ps1)（含 `新電腦一鍵安裝.ps1`／`0_新電腦一鍵安裝.bat` 與選配 `-IncludeConversations` 對話冷備份保護），並於 [scripts/dev-hub.ps1](scripts/dev-hub.ps1) 新增 `[5] AgyCheck / AgySync / AgyExport` 入口。
 
 ## 🚀 v1.8.0 (2026-11-22)

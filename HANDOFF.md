@@ -14,7 +14,7 @@
 ## 本輪已完成與異動
 - **PR #1 收尾與合併**：於本機執行 `test_skill_environment.ps1`（8/8）、`test_v16_acceptance.ps1`（11/11）、`test_git_status.ps1`、`check_skill_contracts.py` 與 Python unittest（11/11）全數通過後，將 PR #1 轉正合併進 `main`（`ef7803f`）並建立 `v1.8.0` Tag 與 Release。
 - **B（公開標準與同步腳本）**：新增 `configs/agy-plugins.json`、`configs/agy-config.template.json`、`scripts/lib/agy-environment.ps1`、`scripts/sync_agy_environment.ps1`，並整合至 `scripts/dev-hub.ps1`（`[5] AgyCheck / AgySync / AgyExport`）與 `README.md`／`CHANGELOG.md`。
-- **A（本機脫敏匯出與新電腦一鍵開工）**：新增 `scripts/export_agy_bundle.ps1`（將 `exports/` 加入 `.gitignore`），可匯出含脫敏 `config.json` 快照、無公開來源插件（如 `agy-cockpit`）與 `0_新電腦一鍵安裝.bat`／`新電腦一鍵安裝.ps1` 之輕量搬家包；另提供 `-IncludeConversations` 選配產出獨立對話紀錄冷備份包（偵測 Antigravity 執行中即阻擋以保護 SQLite `-wal`）。
+- **A（本機脫敏匯出與新電腦一鍵開工）**：新增 `scripts/export_agy_bundle.ps1`（將 `exports/` 加入 `.gitignore`），可匯出含脫敏 `config.json` 快照、無公開來源外掛（如 `agy-cockpit`）與 `0_新電腦一鍵安裝.bat`／`新電腦一鍵安裝.ps1` 之輕量搬家包；另提供 `-IncludeConversations` 選配產出獨立對話紀錄冷備份包（偵測 Antigravity 執行中即阻擋以保護 SQLite `-wal`）。
 - **自動化測試**：新增 `scripts/tests/test_agy_portable_sync.ps1` 驗證脫敏過濾、合併保留既有憑證／主機名、隔離匯出、`-CheckOnly` 唯讀、`-Execute` 寫入與範本潔淨度。
 
 ## 驗證結果與限制

@@ -21,18 +21,18 @@ PLATFORMS = {
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 INLINE = re.compile(r"`((?:\.{1,2}/|references/|checklists/|workflows/|templates/|examples/|scripts/|assets/)[\w./-]+\.(?:md|py|ps1|yaml|json))`")
 LINK = re.compile(r"\[[^\]]*\]\(\s*(<[^>]+>|[^\s)]+)(?:\s+[\"'][^\n]*?[\"'])?\s*\)")
-LINK_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
+LINK_DEFINITION = re.compile(r"^ {0,3}\[([^\]]+)\]:\s*(<[^>]+>|\S+)")
+REF_LINK_USE = re.compile(r"\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]")
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 def frontmatter(text: str) -> dict[str, str]:
-    """驗證本庫有限格式；拒絕重複、未知欄位及無法辨識的格式。"""
+    """驗證本庫有限格式；拒絕重複、未知欄位及多行或區塊純量。"""
     lines = text.splitlines()
     if not lines or lines[0] != "---":
         raise ValueError("缺少 frontmatter 起始分隔線")
     fields: dict[str, str] = {}
-    current = None
     for line in lines[1:]:
         if line == "---":
             if set(fields) != {"name", "description"} or not all(v.strip() for v in fields.values()):
@@ -41,17 +41,14 @@ def frontmatter(text: str) -> dict[str, str]:
         if not line.strip():
             continue
         if line[0].isspace():
-            if current != "description":
-                raise ValueError("無法辨識的縮排")
-            fields[current] += " " + line.strip()
-            continue
+            raise ValueError("不允許縮排或多行 frontmatter")
         match = re.fullmatch(r"(name|description):\s*(.*)", line)
         if not match or match[1] in fields:
             raise ValueError("未知或重複 frontmatter 欄位")
-        current, value = match.groups()
+        key, value = match.groups()
         if value in (">", ">-", "|", "|-"):
-            value = ""
-        fields[current] = value.strip('"\'')
+            raise ValueError(f"{key} 不允許區塊純量 ({value})")
+        fields[key] = value.strip('"\'')
     raise ValueError("缺少 frontmatter 結束分隔線")
 
 
@@ -122,9 +119,20 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
         except (OSError, ValueError) as exc:
             errors.append(f"{name}: {exc}")
         for p in sorted(home.rglob("*.md")):
-            for line in prose_lines(p.read_text(encoding="utf-8")):
+            defined_labels: set[str] = set()
+            used_labels: list[str] = []
+            lines = list(prose_lines(p.read_text(encoding="utf-8")))
+            for line in lines:
                 definition = LINK_DEFINITION.match(line)
-                for target in [definition[1]] if definition else LINK.findall(line):
+                if definition:
+                    defined_labels.add(definition[1].strip().lower())
+                else:
+                    stripped = re.sub(r"`[^`\n]*`", "", line)
+                    for text_label, ref_label in REF_LINK_USE.findall(stripped):
+                        label = (ref_label or text_label).strip().lower()
+                        if label:
+                            used_labels.append(label)
+                for target in [definition[2]] if definition else LINK.findall(line):
                     ref = target.strip("<>")
                     parsed = urlsplit(ref)
                     if parsed.scheme or parsed.netloc or not (parsed.path or parsed.fragment):
@@ -152,6 +160,9 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
                         missing = platforms.get(name, set()) - platforms.get(target.relative_to(skills).parts[0], set())
                         if missing:
                             errors.append(f"{p.relative_to(root)}: {ref} 未部署到 {', '.join(sorted(missing))}")
+            for label in used_labels:
+                if label not in defined_labels:
+                    errors.append(f"{p.relative_to(root)}: 找不到參考式連結定義 [{label}]")
     return errors, {"skills": len(actual), "links": links, "inline_refs": inline,
                     "deployment_targets": sum(len(names) * len(PLATFORMS[group]) for group, names in sets.items())}
 

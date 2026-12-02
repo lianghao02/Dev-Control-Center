@@ -87,9 +87,9 @@ try {
                ($merged['userSettings']['remoteControlHostname'] -eq 'new-pc-host') -and
                ($mergedAllow.Count -eq 3) -and
                ($merged['userSettings']['permissionPreset'] -eq 'AGENT_PERMISSION_PRESET_TURBO')
-    Report-Test '2. 設定安全合併測試' $mergeOk '保留既有插件來源與新機主機名，白名單去重且不覆蓋'
+    Report-Test '2. 設定安全合併測試' $mergeOk '保留既有外掛來源與新機主機名，白名單去重且不覆蓋'
 
-    # 3. 測試 export_agy_bundle.ps1 隔離匯出（含脫敏快照、本地插件與略過 install_meta.json）
+    # 3. 測試 export_agy_bundle.ps1 隔離匯出（含脫敏快照、本地外掛與略過 install_meta.json）
     $mockOldProfile = Join-Path $tempRoot 'old-pc'
     $oldPlugins = Join-Path $mockOldProfile '.gemini\config\plugins'
     $oldCockpit = Join-Path $oldPlugins 'agy-cockpit'
@@ -116,7 +116,7 @@ try {
         [IO.File]::ReadAllText((Join-Path $unzipped 'config\agy-config.sanitized.json'), [Text.UTF8Encoding]::new($false))
     } else { '' }
     $snapClean = (-not [string]::IsNullOrWhiteSpace($snapText)) -and (-not ($snapText -match 'secret-pc-host')) -and (-not ($snapText -match 'alice'))
-    Report-Test '3. 搬家包匯出隔離測試' ($hasScripts -and $hasCockpit -and $noMeta -and $noMarketplaceDuplicate -and $snapClean) '正確打包本地插件與開工腳本、略過 Marketplace 重複包及個人路徑'
+    Report-Test '3. 搬家包匯出隔離測試' ($hasScripts -and $hasCockpit -and $noMeta -and $noMarketplaceDuplicate -and $snapClean) '正確打包本地外掛與開工腳本、略過 Marketplace 重複包及個人路徑'
 
     # 4. 測試 sync_agy_environment.ps1 -CheckOnly 唯讀不寫入、-Execute 套用隔離 Profile
     $mockNewProfile = Join-Path $tempRoot 'new-pc'

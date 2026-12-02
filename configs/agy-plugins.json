@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Antigravity (AGY) 公開可攜插件清單；不含任何個人 OAuth 憑證或本機路徑。",
+  "description": "Antigravity (AGY) 公開可攜外掛清單；不含任何個人 OAuth 憑證或本機路徑。",
   "plugins": [
     {
       "name": "chrome-devtools-plugin",
@@ -88,7 +88,7 @@
       "target": "https://github.com/INK-Q/agy-fast.git",
       "enabled": true,
       "requiresAuth": false,
-      "notes": "批次搜尋、編輯與檢查 MCP（非官方公開開源插件）"
+      "notes": "批次搜尋、編輯與檢查 MCP（非官方公開開源外掛）"
     },
     {
       "name": "context-mode",
@@ -96,7 +96,7 @@
       "target": "https://github.com/Domush/antigravity-plugin-context-mode.git",
       "enabled": true,
       "requiresAuth": false,
-      "notes": "Context Window 防爆保護插件（需 Node.js >= 22）"
+      "notes": "Context Window 防爆保護外掛（需 Node.js >= 22）"
     },
     {
       "name": "agy-cockpit",
@@ -104,7 +104,7 @@
       "target": "plugins/agy-cockpit",
       "enabled": true,
       "requiresAuth": false,
-      "notes": "無公開 Marketplace 來源之本地插件，由本機匯出搬家包補充匯入"
+      "notes": "無公開 Marketplace 來源之本地外掛，由本機匯出搬家包補充匯入"
     },
     {
       "name": "swarm",
