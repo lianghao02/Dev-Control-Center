@@ -14,7 +14,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 PLATFORMS = {
-    "shared": {"Codex", "Antigravity", "Claude Code"},
+    "shared": {"Codex", "Antigravity"},
     "codexOnly": {"Codex"},
     "antigravityOnly": {"Antigravity"},
 }

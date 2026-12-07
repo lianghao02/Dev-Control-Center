@@ -1,7 +1,7 @@
 # 📜 全域開發憲法 (Global Development Constitution) v8.7
 
 > **版本歷程**：v8.6 → v8.7（補齊規則衝突層級中全域憲法定位、最小讀取免重讀已注入憲法與按需讀跨專案總表、補上第三方外掛防線與 `test`/`ci` Commit 類型）
-> **核心定位**：所有 Codex、Antigravity 與 Claude Code 開發工作階段皆須遵循的最高行為準則；與當前任務無關的工程條款不強制套用。
+> **核心定位**：所有 Codex 與 Antigravity 開發工作階段皆須遵循的最高行為準則；與當前任務無關的工程條款不強制套用。
 
 ---
 
@@ -63,7 +63,7 @@
 各層級文件職責明確劃分，彼此不重複保存相同資訊：
 - `00_Dev-Control-Center/configs/AGENTS.md`：**全域工作規則**與開發憲法最高指導。
 - 各 Repository 根目錄 `AGENTS.md`：**專案長期邊界**與專屬例外（不複製全域憲法；僅在確有平台差異時才額外使用 `.agents/` 或 `.gemini/`）。
-- 各 Repository `HANDOFF.md`：**當前工作交接斷點**（單一交接檔，Codex／Antigravity／Claude Code 共用）。
+- 各 Repository `HANDOFF.md`：**當前工作交接斷點**（單一交接檔，Codex／Antigravity 共用）。
 - `00_Dev-Control-Center/IMPROVEMENTS.md`：**跨專案已確認改善總表**（全域唯一彙整表，各專案不自建）。
 - Git Commit / Diff：**實際修改歷史與驗證證據**；`README.md` / `ARCHITECTURE.md` / `CHANGELOG.md` 依專案需求維護；`MEMORY.md` 僅作長期決策與踩坑歷史參考，不得據以推斷現況。
 

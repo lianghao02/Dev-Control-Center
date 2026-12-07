@@ -19,7 +19,6 @@ function Get-SkillDeploymentPlan([string]$RepositoryRoot, [string]$UserProfile) 
     $roots = [ordered]@{
         'Codex' = Join-Path $UserProfile '.agents\skills'
         'Antigravity' = Join-Path $UserProfile '.gemini\config\skills'
-        'Claude Code' = Join-Path $UserProfile '.claude\skills'
     }
     $groups = @(
         @{ Name = '共用'; Skills = @($manifest.shared); Platforms = @($roots.Keys) },

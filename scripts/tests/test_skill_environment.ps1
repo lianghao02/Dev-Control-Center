@@ -145,7 +145,7 @@ try {
 
     $verifyRes = & $verifyScript -Detailed
     $manifest = Get-Content -LiteralPath (Join-Path $homeRepo 'configs\skills-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $expectedTargets = 3 * @($manifest.shared).Count + @($manifest.codexOnly).Count + @($manifest.antigravityOnly).Count
+    $expectedTargets = 2 * @($manifest.shared).Count + @($manifest.codexOnly).Count + @($manifest.antigravityOnly).Count
     $t6Pass = ($previewReadOnly -and $verifyRes.ResolverPass -and $verifyRes.CanonicalFilesPass -and
         $verifyRes.AntigravityReferencePass -and $verifyRes.CodexReferencePass -and
         $verifyRes.AutomaticSkillDeployment -eq 'PASS' -and $verifyRes.DeploymentTargetsChecked -eq $expectedTargets)
@@ -153,9 +153,8 @@ try {
 
     $agyOnly = Join-Path $tempProfile '.gemini\config\skills\skill-creator\SKILL.md'
     $codexOnly = Join-Path $tempProfile '.agents\skills\skill-creator'
-    $claudeOnly = Join-Path $tempProfile '.claude\skills\skill-creator'
     $routesCorrect = ((Test-Path -LiteralPath $agyOnly -PathType Leaf) -and
-        -not (Test-Path -LiteralPath $codexOnly) -and -not (Test-Path -LiteralPath $claudeOnly))
+        -not (Test-Path -LiteralPath $codexOnly))
 
     $removedEntry = Join-Path $tempProfile '.agents\skills\product-design\SKILL.md'
     $staleReference = Join-Path $tempProfile '.gemini\config\skills\product-design\references\ui-review.md'

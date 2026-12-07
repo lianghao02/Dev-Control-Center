@@ -22,7 +22,7 @@
 
 ## 下載、需求與執行入口
 
-- **用途**：集中管理專案清單、Git 同步、Codex／Antigravity／Claude Code 規則，以及仍採 Python 的專案可攜環境。
+- **用途**：集中管理專案清單、Git 同步、Codex／Antigravity 規則，以及仍採 Python 的專案可攜環境。
 - **必要軟體**：Windows 10/11、Git for Windows；建議使用 PowerShell 7，未安裝時各入口會自動退回 Windows PowerShell 5.1。管理功能本身不要求先安裝 Python。
 - **下載**：`git clone https://github.com/lianghao02/Dev-Control-Center.git 00_Dev-Control-Center`。
 - **唯一入口**：雙擊 `0_開發中樞.bat` 進入終端選單，所有功能都從這裡進入；也可用 `scripts\dev-hub.ps1 -Action <名稱>` 直接執行單一功能。
@@ -63,7 +63,7 @@ flowchart TD
 補充說明：
 
    - 選單項目 **`[3] 檢查 / 同步 Agent 設定`** 支援一鍵執行：
-      - `1`：**AgentCheck（唯讀檢查）**，比對本機與三平台（Codex / Antigravity / Claude）的技能目錄與雜湊一致性。
+      - `1`：**AgentCheck（唯讀檢查）**，比對本機與雙平台（Codex / Antigravity）的技能目錄與雜湊一致性。
       - `2`：**AgentSync（正式同步）**，一鍵將全域憲法與 16 個預設 Skills（15 個共用 + 1 個 Antigravity 專用）鏡像推播至各平台原生設定目錄。
    - 優先使用 PowerShell 7，未安裝時自動退回 Windows PowerShell 5.1；以 BAT 自身位置推導路徑，不依賴固定磁碟代號或目前工作目錄。
    - PowerShell 7 的唯讀快速掃描採最多 4 條平行工作；Windows PowerShell 5.1 維持序列掃描，兩者均使用相同安全狀態分類。
@@ -98,7 +98,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action QuickScan
 # 補 Clone 缺少的專案並安全同步
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action SafeSync
 
-# 部署 Codex、Antigravity、Claude Code 規則（先檢查差異，再正式同步）
+# 部署 Codex 與 Antigravity 規則（先檢查差異，再正式同步）
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgentCheck
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgentSync
 
@@ -117,7 +117,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgySync
 
 - **全域規則唯一編輯源**：[configs/AGENTS.md](configs/AGENTS.md)（部署至各 Agent 環境之全域開發憲法 v8.7）
 - **共用技能庫唯一編輯源**：`configs/skills/`（Canonical 來源目錄，共 16 個預設 Skills，嚴禁反向覆蓋）
-- **分流部署定義檔**：[configs/skills-manifest.json](configs/skills-manifest.json)（定義 15 個三平台共用與 1 個 Antigravity 專用技能）
+- **分流部署定義檔**：[configs/skills-manifest.json](configs/skills-manifest.json)（定義 15 個雙平台共用與 1 個 Antigravity 專用技能）
 - **跨專案改善事項總表**：[IMPROVEMENTS.md](IMPROVEMENTS.md)（所有專案已確認改善與待辦唯一彙整表）
 - **當前交接狀態斷點**：[HANDOFF.md](HANDOFF.md)（本專案之工作交接與中斷紀錄）
 - **Skill 契約唯讀檢核（v1.8.0 新增）**：`scripts/check_skill_contracts.py`（驗證 16 套 Skill 的 frontmatter、單行 `description` 與參考路徑結構）
@@ -131,18 +131,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgySync
 3. **`safe-data-processing` (v1.0.0)**：使用者原始資產安全處理（Inspect-First 盤點、Copy 優先、Dry Run 模擬預覽、來源模式驗收、隔離審查概念）。
 4. **`windows-tool-ux` (v1.0.0)**：Windows 桌面工具與使用者體驗（Win10/11 雙相容、Portable 免安裝架構、零假死防凍結設計、實測導向非同步）。
 
-### 原生目錄與單向同步機制（Codex／Antigravity／Claude Code）
+### 原生目錄與單向同步機制（Codex／Antigravity）
 
-`scripts/sync_codex.ps1` 執行時，會將中央設定單向部署至三個 Agent 的原生目錄：
+`scripts/sync_codex.ps1` 執行時，會將中央設定單向部署至兩個 Agent 的原生目錄：
 
-- **全域憲法** ➜ `%USERPROFILE%\.codex\AGENTS.md` 與 `%USERPROFILE%\.gemini\config\AGENTS.md`（複製）；`%USERPROFILE%\.claude\CLAUDE.md`（只含一行 `@<configs/AGENTS.md 絕對路徑>` 匯入，Claude Code 每次啟動即時讀取，憲法修訂後不需重新部署）
+- **全域憲法** ➜ `%USERPROFILE%\.codex\AGENTS.md` 與 `%USERPROFILE%\.gemini\config\AGENTS.md`（複製）
 - **Codex 技能目錄（15 個共用 Skills）** ➜ `%USERPROFILE%\.agents\skills\<skill-name>`
 - **Antigravity 技能目錄（15 個共用 + 1 個專用 `skill-creator`，共 16 個 Skills）** ➜ `%USERPROFILE%\.gemini\config\skills\<skill-name>`
-- **Claude Code 技能目錄（15 個共用 Skills）** ➜ `%USERPROFILE%\.claude\skills\<skill-name>`；`skill-creator` 不部署，Claude 已有內建同名技能
 
-使用者層的 `~/.claude/CLAUDE.md` 不受「工作區與專案資料夾不得建立 `CLAUDE.md`」限制；該限制只針對 Repository 內的檔案。
-
-其餘 11 個三平台共用技能（`accesslint`、`addyosmani-perf`、`caveman`、`document-to-markdown`、`game-design`、`github-workflow`、`product-design`、`project-planning`、`project-readiness-check`、`release-notes`、`webapp-testing`）與 Antigravity 專用的 `skill-creator` 皆由 `configs/skills-manifest.json` 統一管理分流。`%USERPROFILE%\.codex\skills` 的個人獨立 Skill 與系統原生 Skill 均不會被覆寫。
+其餘 11 個雙平台共用技能（`accesslint`、`addyosmani-perf`、`caveman`、`document-to-markdown`、`game-design`、`github-workflow`、`product-design`、`project-planning`、`project-readiness-check`、`release-notes`、`webapp-testing`）與 Antigravity 專用的 `skill-creator` 皆由 `configs/skills-manifest.json` 統一管理分流。`%USERPROFILE%\.codex\skills` 的個人獨立 Skill 與系統原生 Skill 均不會被覆寫。
 
 ```mermaid
 flowchart LR
@@ -154,18 +151,17 @@ flowchart LR
 
     DIST --> C1["Codex\n.codex/AGENTS.md (複製)\n.agents/skills/ (15 個共用)"]
     DIST --> C2["Antigravity\n.gemini/config/AGENTS.md (複製)\n.gemini/config/skills/ (15 共用 + skill-creator)"]
-    DIST --> C3["Claude Code\n.claude/CLAUDE.md (@匯入中央憲法)\n.claude/skills/ (15 個共用)"]
 ```
 
 ### 單獨檢查或同步指令
 
 ```powershell
-# 唯讀檢查（比對本機與三平台目錄狀態與 Hash）
+# 唯讀檢查（比對本機與雙平台目錄狀態與 Hash）
 .\scripts\sync_codex.ps1 -CheckOnly
 # 或透過 dev-hub 執行
 .\scripts\dev-hub.ps1 -Action AgentCheck
 
-# 正式同步（將全域憲法與所有共用 Skill 推播至三平台）
+# 正式同步（將全域憲法與所有共用 Skill 推播至雙平台）
 .\scripts\sync_codex.ps1 -Execute
 # 或透過 dev-hub 執行
 .\scripts\dev-hub.ps1 -Action AgentSync

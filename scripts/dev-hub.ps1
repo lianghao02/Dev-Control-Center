@@ -74,7 +74,7 @@ function Show-DevHubMenu {
     Write-Host '[2] 跟 GitHub 對齊所有專案'
     Write-Host '    補下載缺少的專案、拉下 GitHub 上的新進度、上傳已 commit 的內容' -ForegroundColor DarkGray
     Write-Host '    還沒 commit 的修改不會被動到，該專案會直接跳過' -ForegroundColor DarkGray
-    Write-Host '[3] 更新 AI 助手的規則與技能（Codex／Antigravity／Claude）'
+    Write-Host '[3] 更新 AI 助手的規則與技能（Codex／Antigravity）'
     Write-Host '    改過 configs 資料夾後使用；可先只比對差異' -ForegroundColor DarkGray
     Write-Host '[4] 檢查電腦上的開發工具是否齊全'
     Write-Host '    Git、.NET、Python 等' -ForegroundColor DarkGray
@@ -101,7 +101,7 @@ while ($true) {
             '2' { Invoke-DevHubAction -SelectedAction 'SafeSync' }
             '3' {
                 Write-Host '  1 = 只比對差異，不寫入'
-                Write-Host '  2 = 正式更新到 Codex、Antigravity 與 Claude'
+                Write-Host '  2 = 正式更新到 Codex 與 Antigravity'
                 $agentChoice = (Read-Host '請輸入 1 或 2（其他鍵取消）').Trim()
                 if ($agentChoice -eq '1') { Invoke-DevHubAction -SelectedAction 'AgentCheck' }
                 elseif ($agentChoice -eq '2') { Invoke-DevHubAction -SelectedAction 'AgentSync' }

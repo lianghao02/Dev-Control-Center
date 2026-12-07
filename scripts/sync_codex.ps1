@@ -25,7 +25,6 @@ if ([string]::IsNullOrWhiteSpace($homeRepo)) {
 $githubRoot = Split-Path -Parent $homeRepo
 $codexHome = Join-Path $env:USERPROFILE '.codex'
 $antigravityHome = Join-Path $env:USERPROFILE '.gemini\config'
-$claudeHome = Join-Path $env:USERPROFILE '.claude'
 $manifestPath = Join-Path $codexHome 'antigravity-bridge.json'
 $skillPlan = Get-SkillDeploymentPlan $homeRepo $env:USERPROFILE
 
@@ -91,7 +90,7 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
         New-Item -ItemType Directory -Path $backup -Force | Out-Null
         Copy-Item -LiteralPath $Target -Destination $backup -Recurse -Force
         $fullTarget = [IO.Path]::GetFullPath($Target)
-        $allowedFiles = @((Join-Path $codexHome 'AGENTS.md'), (Join-Path $antigravityHome 'AGENTS.md'), (Join-Path $antigravityHome 'mcp_config.json'), (Join-Path $claudeHome 'CLAUDE.md'))
+        $allowedFiles = @((Join-Path $codexHome 'AGENTS.md'), (Join-Path $antigravityHome 'AGENTS.md'), (Join-Path $antigravityHome 'mcp_config.json'))
         $safeSkillTarget = $false
         foreach ($allowedRoot in $skillPlan.Roots.Values) {
             if ($fullTarget.StartsWith([IO.Path]::GetFullPath($allowedRoot).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { $safeSkillTarget = $true }
@@ -137,14 +136,6 @@ try {
         @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $codexHome 'AGENTS.md' },
         @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $antigravityHome 'AGENTS.md' }
     )
-    # Claude Code 以 @ 匯入語法即時讀取中央憲法，憲法修訂後不需重新部署此檔。
-    $constitutionPath = [IO.Path]::GetFullPath((Join-Path $homeRepo 'configs\AGENTS.md')).Replace('\', '/')
-    $claudeMdContent = @(
-        '<!-- 由 00_Dev-Control-Center\scripts\sync_codex.ps1 產生；請勿手動修改，全域憲法請改 configs/AGENTS.md -->',
-        "@$constitutionPath",
-        ''
-    ) -join "`n"
-    $items += @{ Source = Join-Path $homeRepo 'configs\AGENTS.md'; Target = Join-Path $claudeHome 'CLAUDE.md'; Content = $claudeMdContent }
     $mcpConfigSrc = Join-Path $homeRepo 'configs\mcp_config.json'
     if (-not $SkipMcpConfig -and (Test-Path -LiteralPath $mcpConfigSrc -PathType Leaf)) {
         $mcpConfigContent = Get-Content -LiteralPath $mcpConfigSrc -Raw -Encoding UTF8
@@ -192,7 +183,7 @@ try {
                 excluded = @{
                     codexStandaloneSkills = '.codex\skills is preserved for individual local Skills and is not overwritten by this shared deployment.'
                     codexSystemSkills = '.codex\skills\.system is managed by Codex and is never overwritten.'
-                    routing = 'configs\skills-manifest.json controls shared, Codex-only, and Antigravity-only Skill deployment. Shared Skills are also deployed to .claude\skills.'
+                    routing = 'configs\skills-manifest.json controls shared, Codex-only, and Antigravity-only Skill deployment.'
                 }
                 items = @($new.Keys | Sort-Object | ForEach-Object { [ordered]@{ target = $_; hash = $new[$_] } })
             }

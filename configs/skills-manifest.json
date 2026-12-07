@@ -31,7 +31,6 @@
     "defaultPrompt": "AGENTS.md",
     "codexPrompt": ".agents/AGENTS.md (optional platform-only overrides)",
     "antigravityPrompt": ".gemini/AGENTS.md (optional platform-only overrides)",
-    "claudePrompt": "~/.claude/CLAUDE.md (@import central constitution; avoid per-repo CLAUDE.md)",
-    "policy": "Project boundaries live in root AGENTS.md; platform subdirs are optional and only used for genuine platform differences. This manifest deploys only global skills across Codex, Antigravity, and Claude Code."
+    "policy": "Project boundaries live in root AGENTS.md; platform subdirs are optional and only used for genuine platform differences. This manifest deploys only global skills across Codex and Antigravity."
   }
 }

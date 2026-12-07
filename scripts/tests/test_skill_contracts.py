@@ -32,7 +32,7 @@ class SkillContractsTest(unittest.TestCase):
         before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         errors, counts = contracts.check(self.root)
         self.assertFalse(errors)
-        self.assertEqual(counts['deployment_targets'], 3)
+        self.assertEqual(counts['deployment_targets'], 2)
         self.assertEqual(before, {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
 
     def test_duplicate_manifest_assignment(self):
@@ -81,7 +81,7 @@ class SkillContractsTest(unittest.TestCase):
         self.assertFalse(self.errors())
         with self.skill.open("a", encoding="utf-8") as stream:
             stream.write("[專用技能](../agy-only/SKILL.md)\n")
-        self.assertTrue(any("未部署到 Claude Code, Codex" in e for e in self.errors()))
+        self.assertTrue(any("未部署到 Codex" in e for e in self.errors()))
 
     def test_reference_style_link_and_heading_fragment(self):
         target = self.home / "references" / "valid.md"
