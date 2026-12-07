@@ -1,6 +1,6 @@
 # LiangHao Dev Control Center (開發控制中心)
 
-本 Repository 為 LiangHao 開發環境與多專案治理的中央控制中心。保存全域開發憲法 v8.7、16 個預設 Agent 技能庫（15 個共用 + 1 個 Antigravity 專用，內含 LiangHao 四大核心領域技能庫）、16 個開發 Repository 清單（含本中樞與其他 15 個專案），以及 Windows 環境檢查、設定同步與 Antigravity 跨機搬家腳本。目前版本為 **v1.9.0**。
+本 Repository 為 LiangHao 開發環境與多專案治理的中央控制中心。保存全域開發憲法 v8.7、16 個預設 Agent 技能庫（15 個共用 + 1 個 Antigravity 專用，內含 LiangHao 四大核心領域技能庫）、18 個開發 Repository 清單（含本中樞與其他 17 個專案），以及 Windows 環境檢查、設定同步與 Antigravity 跨機搬家腳本。目前版本為 **v1.9.0**。
 
 > 🌐 **公開專案展示入口**：所有作品集、Demo 與 GitHub Pages 頁面已獨立遷移至 [lianghao02/Project-Hub](https://github.com/lianghao02/Project-Hub)（展示站：[https://lianghao02.github.io/Project-Hub/](https://lianghao02.github.io/Project-Hub/)）。中央控制中心專注於環境與治理，不再兼任展示網站。
 
@@ -8,7 +8,7 @@
 
 開發中樞將多個 Repository 的環境檢查、啟動入口、Git 狀態與 Agent 規範集中管理。開發背景是跨專案切換時，工具版本、操作步驟與交接文件容易分散，造成重複設定或誤操作。
 
-它面向本機維護者，重點是先檢查、顯示差異，再依明確模式執行。全域憲法與共用 Skills 以 `configs/` 為唯一維護來源；對外成果展示交由 Project Hub，不在此混入展示網站功能。管理範圍為 15 個其他專案，連同本中樞共 16 個 Repository。
+它面向本機維護者，重點是先檢查、顯示差異，再依明確模式執行。全域憲法與共用 Skills 以 `configs/` 為唯一維護來源；對外成果展示交由 Project Hub，不在此混入展示網站功能。管理範圍為 17 個其他專案，連同本中樞共 18 個 Repository。
 
 **典型流程**：查看各專案狀態 → 唯讀環境／設定檢查 → 處理確認過的差異 → 個別專案驗證。
 
@@ -18,7 +18,7 @@
 - `03_Police-Image-Toolkit`、`09_PaperSwitch` 與 `19_DesktopFramesPlus` 採 C#／.NET 8／WPF；原舊版目錄已於 2026-10-21 移除，需要時可由各專案的 Git 歷史取回。
 - `04_Photo-Report-Generator` 採純前端 Web SPA 與 Tauri 2 桌面封裝，不依賴 VBA 或 Microsoft Office；其他專案的技術與遷移邊界以各自 README 為準。
 - 專案入口網站已獨立為 `13_Project-Hub`，採純靜態 Web 與 GitHub Pages 託管。
-- 涵蓋 `14_Google-Photos-Takeout-Organizer`、`16_Wuxia-Typing-Legend`、`17_Subscription-Manager`、`18_AromaCraft-Studio` 與 `19_DesktopFramesPlus`，總計管理 16 個 Repository（含本中樞）。
+- 涵蓋 `14_Google-Photos-Takeout-Organizer`、`16_Wuxia-Typing-Legend`、`17_Subscription-Manager`、`18_AromaCraft-Studio`、`19_DesktopFramesPlus`、`20_LocalAgentDesk` 與 `22_kid-stock-monopoly`，總計管理 18 個 Repository（含本中樞）。
 
 ## 下載、需求與執行入口
 
@@ -47,7 +47,7 @@
 flowchart TD
     A["雙擊 0_開發中樞.bat\n(薄啟動器 → scripts/dev-hub.ps1)"] --> B{"選擇執行項目"}
 
-    B -->|"[1] QuickScan / [2] SafeSync"| C["workspace_sync_hub.ps1\n讀取 development-repositories.json (16 個專案)"]
+    B -->|"[1] QuickScan / [2] SafeSync"| C["workspace_sync_hub.ps1\n讀取 development-repositories.json (18 個專案)"]
     B -->|"[3] AgentCheck / AgentSync"| D["sync_codex.ps1\n檢查或部署憲法與 Skills"]
     B -->|"[4] Environment"| E["setup_environment_hub.ps1\n檢查本機工具鏈與 Python 環境"]
     B -->|"發版前版本核對"| F["check_release_versions.py\n跨專案版本比對 (公開展示交由 13_Project-Hub)"]
@@ -111,7 +111,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hub -Action AgySync
 
 在原電腦執行 `[5] → 3`（或 `scripts\export_agy_bundle.ps1`），會於本機 `exports/`（已列入 `.gitignore`）產出不含 OAuth 憑證與個人絕對路徑的 `agy-portable-bundle-*.zip`（內含脫敏 `config.json`、無公開來源外掛如 `agy-cockpit`、開源外掛副本與 `0_新電腦一鍵安裝.bat`）。拿到新電腦解壓後雙擊 `0_新電腦一鍵安裝.bat` 即可一次完成中樞 Clone、`SafeSync`、`AgentSync` 與 AGY 外掛／設定還原，最後僅需在 Plugins Manager 手動登入需 OAuth 授權的外掛。若需額外冷備份本機對話紀錄，可另加 `-IncludeConversations` 產出獨立的 `agy-conversations-*.zip`（需先關閉 Antigravity）。
 
-同步會依 [development-repositories.json](development-repositories.json) 處理 16 個 Repository（含本中樞與其他 15 個專案），缺少的專案會 Clone 到本中樞的上一層資料夾。遇到既有未提交變更時會略過；遇到分支分歧時會繼續檢查其餘專案並於結尾列出，不會自動刪除任何本機資料夾，也不會強制覆蓋 Git 歷史。
+同步會依 [development-repositories.json](development-repositories.json) 處理 18 個 Repository（含本中樞與其他 17 個專案），缺少的專案會 Clone 到本中樞的上一層資料夾。遇到既有未提交變更時會略過；遇到分支分歧時會繼續檢查其餘專案並於結尾列出，不會自動刪除任何本機資料夾，也不會強制覆蓋 Git 歷史。
 
 ## Agent 設定與治理機制
 
@@ -221,4 +221,4 @@ Junction 屬於選用的本機相容設定，不儲存在 Git 中。詳細規範
 
 ## 目前可管理倉庫與歷史清單
 
-`development-repositories.json` 目前記錄 16 個管理目標（含本中樞）。使用者已確認 `06_System-Optimizer-Tool`、`10_Smart-Photo-Organizer`、`15_chainflow-inspector`、`20_Daily-Photo-Report-30Days`（原 `20_Motes-in-Turmoil`）皆已封存或停用並從本機及同步清冊移除，歷史紀錄保留，後續不再同步或重建。
+`development-repositories.json` 目前記錄 18 個管理目標（含本中樞）。使用者已確認 `06_System-Optimizer-Tool`、`10_Smart-Photo-Organizer`、`15_chainflow-inspector`、`20_Daily-Photo-Report-30Days`（原 `20_Motes-in-Turmoil`）皆已封存或停用並從本機及同步清冊移除，歷史紀錄保留，後續不再同步或重建。
