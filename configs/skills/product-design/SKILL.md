@@ -42,7 +42,7 @@ description: 用於分析與設計專案 UI／UX、操作流程、資訊層級�
 ## 4. 審查與修改驗收
 
 - UI 審查或局部改善時，依 [審查與驗收流程](references/ui-review.md) 建立畫面／操作基線、檢查同角色元件一致性並依既有三級分類排序；Quick 僅涵蓋受影響元件與核心路徑，不擴成全面改版。
-- 僅要求審查時保持唯讀；已授權修改則保留前後證據。網頁實測交由 `webapp-testing`，正式無障礙掃描按 `accesslint` 的觸發條件執行，桌面平台驗收沿用 `windows-tool-ux`，不重複建立門檻。
+- 僅要求審查時保持唯讀；已授權修改則保留前後證據。網頁實測交由 `webapp-testing`，正式離線無障礙掃描依 [離線無障礙掃描](../webapp-testing/references/a11y-offline.md) 的觸發條件執行，桌面平台驗收沿用 `windows-tool-ux`，不重複建立門檻。
 
 ## 5. 詳細參考文件（按需讀取）
 

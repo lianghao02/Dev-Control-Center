@@ -1,11 +1,6 @@
----
-name: addyosmani-perf
-description: Google 前端主管 Addy Osmani 的 Agent Skills 精華。補充網頁效能指標（Core Web Vitals、LCP、CLS、INP）的量測與優化流程。適用於 Web 前端效能量測與體驗評分提升。
----
+# Web 前端效能檢核清單（Core Web Vitals）
 
-# Addy Osmani 前端效能優化 Skill
-
-> 來源：[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
+> 來源精簡自：[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
 
 ## 核心效能指標（Core Web Vitals）
 
@@ -23,7 +18,7 @@ description: Google 前端主管 Addy Osmani 的 Agent Skills 精華。補充網
 
 ## 效能量測與實作準則
 
-⚠️ **架構適當原則**：依專案實際架構（如單檔 HTML、SPA 框架或多頁面 Web）按需採納相關優化技術。不為了符合清單而強制引入與專案需求無關的套件、Service Worker 或複雜建置工具。
+**架構適當原則**：依專案實際架構（如單檔 HTML、SPA 框架或多頁面 Web）按需採納相關優化技術。不為了符合清單而強制引入與專案需求無關的套件、Service Worker 或複雜建置工具。
 
 ### 1. 常見效能問題與建議作法
 
@@ -38,16 +33,16 @@ description: Google 前端主管 Addy Osmani 的 Agent Skills 精華。補充網
 ### 2. 程式碼層級優化範例
 
 ```html
-<!-- ✅ 圖片延遲載入與明確尺寸 -->
+<!-- 圖片延遲載入與明確尺寸 -->
 <img loading="lazy" src="photo.jpg" width="400" height="300" alt="說明">
 
-<!-- ✅ 關鍵樣式內嵌（適合單 HTML 頁面） -->
+<!-- 關鍵樣式內嵌（適合單 HTML 頁面） -->
 <style>/* 首屏必要樣式直接內嵌 */</style>
 
-<!-- ✅ 非同步載入非關鍵 JS -->
+<!-- 非同步載入非關鍵 JS -->
 <script defer src="app.js"></script>
 
-<!-- ✅ 現代化圖片格式 -->
+<!-- 現代化圖片格式 -->
 <picture>
   <source srcset="image.avif" type="image/avif">
   <source srcset="image.webp" type="image/webp">

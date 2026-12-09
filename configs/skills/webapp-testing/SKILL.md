@@ -1,6 +1,6 @@
 ---
 name: webapp-testing
-description: 使用 Agent 內建瀏覽器工具或專案既有 Playwright 設定，驗證本機網頁功能、除錯 UI 行為與擷取證據。適用於前端功能驗證、互動除錯、視覺檢查、截圖、看看網頁能不能用與交付前 Web 實測；不得為此臨時安裝 Python Playwright 或改動專案相依套件。
+description: 使用 Agent 內建瀏覽器工具或專案既有 Playwright 設定，驗證本機網頁功能、除錯 UI 行為、擷取證據，並涵蓋離線 WCAG 無障礙（axe）與 Core Web Vitals 前端效能檢核。適用於前端功能驗證、互動除錯、視覺檢查、截圖、無障礙與效能量測及交付前 Web 實測；不得為此臨時安裝 Python Playwright 或改動專案相依套件。
 ---
 
 # 網頁應用程式測試
@@ -22,7 +22,12 @@ description: 使用 Agent 內建瀏覽器工具或專案既有 Playwright 設定
 - 僅在變更涉及長文字、空／錯誤狀態、導覽或彈窗時加測對應情境。檢查受影響畫面是否溢出、重疊、截字或無法操作。桌面網頁涉及文字、版面重排、操作可達性或有明確驗收要求時，以 200% 頁面縮放複驗；工具無法調整真實頁面縮放時列略過，單獨記錄窄 viewport 結果。
 - 重走受影響操作。互動或資料流程有變更時，加測對應的鍵盤操作、錯誤復原和資料保存，並檢查 console error。觸控相關變更需實際合成手勢或裝置測試；窄 viewport 截圖不等於觸控通過。離線產品以已知本機資源及測試資料檢查斷網行為，不載入外部掃描服務。
 - 遇到重複送出、延遲回應或操作中斷相關變更，額外測試重複點擊、請求失敗與復原後再操作，確認不重複寫入、不遺失輸入；不將所有無關狀態擴為每次必測。
-- 視覺差異測試僅使用既有專案設定，不因差異失敗直接更新 golden；先判斷是否為預期變更，保留基線與理由。設計缺陷分類與報告欄位沿用 [UI 審查流程](../product-design/references/ui-review.md)，無障礙專項依 [accesslint](../accesslint/SKILL.md) 的適用條件執行。
+- 視覺差異測試僅使用既有專案設定，不因差異失敗直接更新 golden；先判斷是否為預期變更，保留基線與理由。設計缺陷分類與報告欄位沿用 [UI 審查流程](../product-design/references/ui-review.md)，離線無障礙專項依 [離線無障礙掃描](references/a11y-offline.md) 的適用條件執行。
+
+## 延伸專項檢核（按需讀取）
+
+- `references/a11y-offline.md`：對外網站、正式公務系統、有明確 WCAG 2.1/2.2 要求或使用者指定無障礙掃描時讀取（本機離線 `axe.min.js` 優先，不取代線上 `chrome-devtools-plugin` 即時除錯）。
+- `references/perf-checklist.md`：進行 Core Web Vitals（LCP／CLS／INP／FCP／TTFB）量測與前端效能審查時讀取。
 
 ## 回報
 

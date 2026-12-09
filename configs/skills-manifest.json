@@ -1,13 +1,12 @@
 {
   "schemaVersion": 2,
   "shared": [
-    "accesslint",
-    "addyosmani-perf",
     "caveman",
     "document-to-markdown",
     "game-design",
     "github-workflow",
     "lianghao-development",
+    "lianghao-playbook",
     "product-design",
     "project-planning",
     "project-readiness-check",

@@ -1,6 +1,6 @@
-# 📜 全域開發憲法 (Global Development Constitution) v8.7
+# 📜 全域開發憲法 (Global Development Constitution) v8.8
 
-> **版本歷程**：v8.6 → v8.7（補齊規則衝突層級中全域憲法定位、最小讀取免重讀已注入憲法與按需讀跨專案總表、補上第三方外掛防線與 `test`/`ci` Commit 類型）
+> **版本歷程**：v8.7 → v8.8（補上 `lianghao-playbook` 實戰手冊觸發定位，與 `lianghao-development` 明確分工）
 > **核心定位**：所有 Codex 與 Antigravity 開發工作階段皆須遵循的最高行為準則；與當前任務無關的工程條款不強制套用。
 
 ---
@@ -100,6 +100,7 @@
 
 特例與容易誤判之觸發邊界如下：
 - **`lianghao-development`**：執行專案 `AUDIT`、`EVALUATE`、`FIX`、`IMPROVE`、`RELEASE`、`HANDOFF` 時必載。
+- **`lianghao-playbook`**：啟動新專案、規劃 UI/UX 與離線交付模式、對照既有標竿專案複用解法或避開歷史反模式時載入（補充個人實戰偏好與實例，不取代本憲法或 `lianghao-development` 治理流程）。
 - **`project-planning`**：僅用於大型新專案、跨模組重構或需跨工作階段保存進度；小型修復或單純產品探索不得啟用（純產品探索優先用 `lianghao-development` 探索模式）。
 - **`product-design` / `game-design`**：新 UI、重大改版或遊戲架構／HUD 設計時載入；工具軟體借鑑遊戲風格 UI 時搭配 `lianghao-development` 之 `references/agent-execution.md` 第 4 節，不得將業務功能遊戲化。
 - **`caveman`**：**僅在使用者明確指定** `caveman`／極簡／省 Token 模式時啟用；未獲指定前維持正常語氣。

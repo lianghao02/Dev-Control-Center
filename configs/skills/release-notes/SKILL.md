@@ -62,4 +62,4 @@ description: AI Release Note 寫作規範。涵蓋：里程碑標題格式、更
 ...
 ```
 
-**編碼規範**：`CHANGELOG.md` 應以無 BOM 的 UTF-8 編碼儲存，確保 GitHub Pages 或 CI 流程解析正常。
+**編碼與發布慣例**：`CHANGELOG.md` 應以無 BOM 的 UTF-8 編碼儲存，確保 GitHub Pages 或 CI 流程解析正常。桌面／可攜專案於 GitHub Release 發布新版並確認可用後，依 LiangHao 慣例清理舊版 Release、舊 Tag 與舊 `dist/` 產物，僅保留唯一最新版（變更歷程留存於 `CHANGELOG.md`）。
