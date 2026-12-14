@@ -21,6 +21,8 @@ description: LiangHao 跨 20 個專案與實戰對話提煉之個人開發手冊
    - 公開工具表單一律「初始空白＋灰階範例＋本機記憶」，不寫死個人資料；新純 Web 工具完成後預設對齊「貼切中文名 → README → GitHub Pages 驗證 → 上架 `13_Project-Hub`」。
    - 正式發行新版 GitHub Release 後，清掉舊版 Release／舊 Tag／舊 `dist/`，維持唯一最新版。
 
+5. **將歷史問題轉成當次驗收**：新介面、重構或影響資料、同步、離線、打包的修訂，從[設計原則與回歸檢核](references/design-and-regression-checklist.md)挑出與改動相關的項目。動手前記下正常入口、既有行為與要重跑的失敗情境，交付時記錄版本、環境及結果。
+
 ## 2. 按需載入參考文件（切勿一次全讀）
 
 依當前任務類型只讀取對應檔案：
@@ -30,6 +32,7 @@ description: LiangHao 跨 20 個專案與實戰對話提煉之個人開發手冊
 | 對齊個人溝通、UI 口味、交付節奏、雙 Agent（AGY ↔ Codex）協作與 `/swarm` 前哨條件 | `references/preferences.md` | 視覺雙家族、白話回報、單鍵操作手感、上架與 Release 慣例、鎖檔邊界契約 |
 | 查詢「這個新題目或功能該參考哪個既有專案」與全生態系技術棧分佈 | `references/project-blueprints.md` | 按題型速查表、全部 20 個專案定位／技術棧／核心亮點總表 |
 | 處理 `file://`、PWA、Word/PDF/COM、防毒更新、公務自動化、PyAV／AI 追蹤、Colab 或遊戲引擎等具體難題 | `references/problem-solutions.md` | 五大領域跨專案高頻痛點與已驗證標準解法（附專案代號） |
+| 規劃新功能，或修訂後需確認資料、操作或發行行為維持正確 | [設計原則與回歸檢核](references/design-and-regression-checklist.md) | 依改動類型選擇案例、回歸檢查及交接範本 |
 | 規劃架構、重構、設計介面或審查方案前，快速掃描不能再踩的地雷 | `references/anti-patterns.md` | 歷史被淘汰／被打槍／造成現場故障的反模式清單與替代方案 |
 
 ## 3. 與既有共用 Skills 的協作邊界
