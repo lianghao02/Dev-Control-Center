@@ -24,7 +24,7 @@
 
 ---
 
-## 2. 全生態系 20 專案實戰藍圖總表
+## 2. 全生態系 21 專案實戰藍圖總表
 
 | 代號 | 專案名稱 | 定位 | 核心技術棧與交付型態 | 代表性架構亮點 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -47,4 +47,5 @@
 | **`[19]`** | `19_DesktopFramesPlus` | 獨立維護台灣繁中桌面實體收納面板與便箋工具 | C# / `.NET 8` WPF + WinForms + Win32 P/Invoke + COM（MSBuild 建置） | 10,900 行巨型單體補 65 項特徵化測試後拆 18 個 `partial class`；實體三態搬移防呆；九宮格切片不拉伸；非同步啟動捷徑（UI 凍結→2–15ms） |
 | **`[21]`** | `21_LPR-Track-Analyzer` | 純前端離線車牌辨識時空軌跡與伴隨車組分析 | 純靜態 Web（Vanilla JS + `vendor/` Leaflet/SheetJS），雙擊直開 | 24H 柱狀圖拖曳＋自動跨午夜歸晚；15s 連拍透明去重；同廊道流向線寬聚合＋180m 收斂＋貝茲分道；35m 空白路口補名與伴隨車偵測 |
 | **`[22]`** | `22_kid-stock-monopoly` | 親子 Q 版白話新聞股市模擬離線 PWA 遊戲 | Vite + TypeScript + Vitest + `vite-plugin-pwa` + 純內嵌 SVG/CSS 動畫 | 零 DOM 核心＋Mulberry32 純 PRNG＋1,000 局模擬 Gate；8 狀態 FSM 原子落盤＋殘局無損遷移；iPad 4:3 單屏零捲動；雙層音訊與雙層語音 |
+| **`[23]`** | `23_Local-Keep-Notes` | 本機便箋手帳（文字／圖片離線紀錄＋Telegram 轉傳） | 純靜態 Web（HTML/CSS/JS）+ 本機目錄儲存／IndexedDB + GitHub Pages PWA | 卡片式便箋＋桌機動態分割檢視；5 秒刪除復原＋垃圾桶；本機設定檔（`tg-settings.local.json`）隔離不入雲端；獨立視窗安裝模式 |
 | **`[DS]`** | `design-system` | 跨手機工具共用視覺語言與 Token 單一來源 | W3C DTCG JSON + `mobile-series.tokens.css` + `validate-tokens.mjs` | 統一 `11`/`15`/`17`/`18` 暖紙手帳視覺，透過 `[data-series-app]` 分離主色並自動檢核跨專案漂移與 WCAG 對比 |

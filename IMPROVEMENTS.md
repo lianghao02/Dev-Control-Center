@@ -19,10 +19,11 @@
 ## 各專案維護狀態與已知限制
 
 - **`01_AG-MONITOR-Smart-Video-Screening`（維護）**：核心架構穩定，無待處理重大阻斷問題。
-- **`04_Photo-Report-Generator`（維護 / v2.3.0）**：已完成單元測試、Playwright E2E、Golden Baseline 與 Tauri 打包發布；僅於真實 Bug、明確業務需求、相容性或安全問題時重開開發。
-- **`07_auto-learning-bot`（維護 / V2.3.0）**：已發布 V2.3.0，僅於實際 Bug、公務平臺前端改版或依賴失效時維護。
+- **`04_Photo-Report-Generator`（維護 / v2.6.1）**：已完成單元測試、Playwright E2E、Golden Baseline 與 Tauri 打包發布；僅於真實 Bug、明確業務需求、相容性或安全問題時重開開發。
+- **`07_auto-learning-bot`（維護 / V2.3.1）**：已發布 V2.3.1，僅於實際 Bug、公務平臺前端改版或依賴失效時維護。
 - **`13_Project-Hub`（維護）**：採純靜態無框架架構與 GitHub Pages 託管；僅於專案新增或正式版本更迭時同步資料陣列。
-- **`15_chainflow-inspector`（已廢止 / 封存）**：2026-11-22 停止開發與使用，本機專案資料夾、中央專案清冊及展示站引用已移除；遠端 Repository 依使用者需求辦理移除。
+- **`15_Daily-Drink-Calculator`（維護）**：已承接 15 號位；原 `15_chainflow-inspector` 已於 2026-11-22 廢止封存並自本機與清冊移除。
+- **`21_LPR-Track-Analyzer`、`22_kid-stock-monopoly`、`23_Local-Keep-Notes`（維護）**：皆已納入中央受管清冊（`development-repositories.json`）與 `lianghao-playbook` 藍圖；日常以專案 `HANDOFF.md` 維護。
 
 ---
 

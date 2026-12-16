@@ -5,7 +5,8 @@ param(
     [switch]$Force,
     [switch]$PruneBackups,
     [switch]$Execute,
-    [switch]$SkipMcpConfig
+    [switch]$SkipMcpConfig,
+    [switch]$SkipHooksConfig
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,6 +29,21 @@ $antigravityHome = Join-Path $env:USERPROFILE '.gemini\config'
 $manifestPath = Join-Path $codexHome 'antigravity-bridge.json'
 $skillPlan = Get-SkillDeploymentPlan $homeRepo $env:USERPROFILE
 
+function Normalize-ManagedPath([string]$PathValue) {
+    if ([string]::IsNullOrWhiteSpace($PathValue)) {
+        throw '受管路徑不可為空白。'
+    }
+    $full = [IO.Path]::GetFullPath($PathValue).TrimEnd('\', '/')
+    if ($full -match '^[a-z]:') {
+        $full = $full.Substring(0, 1).ToUpperInvariant() + $full.Substring(1)
+    }
+    return $full
+}
+
+function Format-HomeRepoToken([string]$RepoPath) {
+    return (Normalize-ManagedPath $RepoPath).Replace('\', '/')
+}
+
 function Get-TextHash([string]$Content) {
     $bytes = [Text.Encoding]::UTF8.GetBytes($Content)
     $stream = [IO.MemoryStream]::new($bytes)
@@ -46,14 +62,14 @@ function Get-BackupDirectory([string]$Target) {
 
 function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [hashtable]$New, [object]$Content = $null) {
     if ($null -eq $Content -and -not (Test-Path -LiteralPath $Source)) { throw "Source does not exist: $Source" }
+    $Target = Normalize-ManagedPath $Target
     $sourceHash = if ($null -eq $Content) { Get-TreeHash $Source } else { Get-TextHash $Content }
     $targetHash = if (Test-Path -LiteralPath $Target) { Get-TreeHash $Target } else { $null }
     $knownHash = if ($Old.ContainsKey($Target)) { $Old[$Target] } else { $null }
 
     if ($targetHash -eq $sourceHash) {
         $New[$Target] = $sourceHash
-        Write-Output "Current: $Target"
-        return $false
+        return [PSCustomObject]@{ Changed = $false; ManifestDirty = ($knownHash -ne $sourceHash); Message = "Current: $Target" }
     }
 
     $isEmptyFile = $false
@@ -67,17 +83,16 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
     if ($CheckOnly) {
         if ($targetHash -and -not $knownHash -and -not $isEmptyFile) {
             Write-Warning "Unmanaged (未受管項目，正式同步需 -Force): $Target"
-            return $false
+            return [PSCustomObject]@{ Changed = $false; ManifestDirty = $false; Message = '' }
         }
         if ($targetHash -and $knownHash -and $targetHash -ne $knownHash) {
             Write-Warning "Modified (曾被修改，正式同步需 -Force): $Target"
-            return $false
+            return [PSCustomObject]@{ Changed = $false; ManifestDirty = $false; Message = '' }
         }
-        Write-Output "Pending: $Target"
-        return $false
+        return [PSCustomObject]@{ Changed = $false; ManifestDirty = $false; Message = "Pending: $Target" }
     }
 
-    if ($targetHash -and -not $knownHash -and -not $Force -and -not $isEmptyFile) {
+    if ($targetHash -and -not $knownHash -and -not $isEmptyFile -and -not $Force) {
         throw "Target exists but is not managed; refusing overwrite: $Target"
     }
     if ($targetHash -and $knownHash -and $targetHash -ne $knownHash -and -not $Force) {
@@ -89,11 +104,12 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
         $backup = Get-BackupDirectory $Target
         New-Item -ItemType Directory -Path $backup -Force | Out-Null
         Copy-Item -LiteralPath $Target -Destination $backup -Recurse -Force
-        $fullTarget = [IO.Path]::GetFullPath($Target)
-        $allowedFiles = @((Join-Path $codexHome 'AGENTS.md'), (Join-Path $antigravityHome 'AGENTS.md'), (Join-Path $antigravityHome 'mcp_config.json'))
+        $fullTarget = Normalize-ManagedPath $Target
+        $allowedFiles = @((Normalize-ManagedPath (Join-Path $codexHome 'AGENTS.md')), (Normalize-ManagedPath (Join-Path $antigravityHome 'AGENTS.md')), (Normalize-ManagedPath (Join-Path $antigravityHome 'mcp_config.json')), (Normalize-ManagedPath (Join-Path $antigravityHome 'hooks.json')))
         $safeSkillTarget = $false
         foreach ($allowedRoot in $skillPlan.Roots.Values) {
-            if ($fullTarget.StartsWith([IO.Path]::GetFullPath($allowedRoot).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { $safeSkillTarget = $true }
+            $normRoot = Normalize-ManagedPath $allowedRoot
+            if ((Split-Path -Parent $fullTarget) -ieq $normRoot) { $safeSkillTarget = $true }
         }
         if ($fullTarget -notin $allowedFiles -and -not $safeSkillTarget) { throw "拒絕移除未受管路徑：$fullTarget" }
         Remove-Item -LiteralPath $fullTarget -Recurse -Force
@@ -104,8 +120,7 @@ function Sync-ManagedItem([string]$Source, [string]$Target, [hashtable]$Old, [ha
         [IO.File]::WriteAllText($Target, $Content, [Text.UTF8Encoding]::new($false))
     }
     $New[$Target] = $sourceHash
-    Write-Output "Synced: $Target"
-    return $true
+    return [PSCustomObject]@{ Changed = $true; ManifestDirty = $true; Message = "Synced: $Target" }
 }
 
 $syncMutex = $null
@@ -127,7 +142,11 @@ try {
     $old = @{}
     if (Test-Path -LiteralPath $manifestPath) {
         $saved = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        foreach ($item in $saved.items) { $old[[string]$item.target] = [string]$item.hash }
+        foreach ($item in $saved.items) {
+            if ([string]::IsNullOrWhiteSpace([string]$item.target)) { continue }
+            $normKey = Normalize-ManagedPath ([string]$item.target)
+            $old[$normKey] = [string]$item.hash
+        }
     }
     $new = @{}
     # 選擇性同步仍保留其他既有受管項目的雜湊。
@@ -142,9 +161,19 @@ try {
         if ($mcpConfigContent -notmatch '__HOME_REPO__') {
             throw "MCP 設定缺少 __HOME_REPO__ 路徑權杖：$mcpConfigSrc"
         }
-        $resolvedHomeRepo = [IO.Path]::GetFullPath($homeRepo).Replace('\', '/')
+        $resolvedHomeRepo = Format-HomeRepoToken $homeRepo
         $mcpConfigContent = $mcpConfigContent.Replace('__HOME_REPO__', $resolvedHomeRepo)
         $items += @{ Source = $mcpConfigSrc; Target = Join-Path $antigravityHome 'mcp_config.json'; Content = $mcpConfigContent }
+    }
+    $hooksConfigSrc = Join-Path $homeRepo 'configs\hooks.json'
+    if (-not $SkipHooksConfig -and (Test-Path -LiteralPath $hooksConfigSrc -PathType Leaf)) {
+        $hooksConfigContent = Get-Content -LiteralPath $hooksConfigSrc -Raw -Encoding UTF8
+        if ($hooksConfigContent -notmatch '__HOME_REPO__') {
+            throw "Hooks 設定缺少 __HOME_REPO__ 路徑權杖：$hooksConfigSrc"
+        }
+        $resolvedHomeRepo = Format-HomeRepoToken $homeRepo
+        $hooksConfigContent = $hooksConfigContent.Replace('__HOME_REPO__', $resolvedHomeRepo)
+        $items += @{ Source = $hooksConfigSrc; Target = Join-Path $antigravityHome 'hooks.json'; Content = $hooksConfigContent }
     }
     $items += $skillPlan.Items
     $availableConfigSkillDirs = Get-ChildItem -LiteralPath (Join-Path $homeRepo 'configs\skills') -Directory -ErrorAction SilentlyContinue
@@ -158,10 +187,63 @@ try {
 
     $manifestDirty = $false
     try {
+        $activeTargets = @{}
         foreach ($item in $items) {
+            $normTarget = Normalize-ManagedPath $item.Target
+            $activeTargets[$normTarget] = $true
             $content = if ($item.ContainsKey('Content')) { $item['Content'] } else { $null }
-            $changed = Sync-ManagedItem $item.Source $item.Target $old $new $content
-            if ($changed) { $manifestDirty = $true }
+            $syncResult = Sync-ManagedItem $item.Source $normTarget $old $new $content
+            if (-not [string]::IsNullOrWhiteSpace($syncResult.Message)) {
+                Write-Output $syncResult.Message
+            }
+            if ($syncResult.Changed -or $syncResult.ManifestDirty) { $manifestDirty = $true }
+        }
+
+        # 安全清理已從 skills-manifest.json 下架的受管 Skill 第一層子目錄（保留本機修改與符號連結保護）
+        $normalizedSkillRoots = @($skillPlan.Roots.Values | ForEach-Object { Normalize-ManagedPath $_ })
+        foreach ($oldTarget in @($old.Keys)) {
+            $normOldTarget = Normalize-ManagedPath $oldTarget
+            if ($activeTargets.ContainsKey($normOldTarget)) { continue }
+            $parentDir = Split-Path -Parent $normOldTarget
+            $isDirectSkillChild = $false
+            foreach ($normRoot in $normalizedSkillRoots) {
+                if ($parentDir -ieq $normRoot) {
+                    $isDirectSkillChild = $true
+                    break
+                }
+            }
+            if (-not $isDirectSkillChild) { continue }
+            if (Test-Path -LiteralPath $normOldTarget) {
+                $targetInfo = Get-Item -LiteralPath $normOldTarget -Force
+                if (($targetInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                    Write-Warning "Refusing to prune ReparsePoint/symlink (符號連結已略過): $normOldTarget"
+                    continue
+                }
+                $currentHash = Get-TreeHash $normOldTarget
+                $expectedOldHash = $old[$oldTarget]
+                if ($expectedOldHash -and $currentHash -ne $expectedOldHash -and -not $Force) {
+                    if ($CheckOnly) {
+                        Write-Warning "ModifiedRemovedSkill (已下架但本機曾修改，正式清理需 -Force): $normOldTarget"
+                    } else {
+                        Write-Warning "ModifiedRemovedSkill (已下架但本機曾修改，未帶 -Force 已保留): $normOldTarget"
+                    }
+                    continue
+                }
+                if ($CheckOnly) {
+                    Write-Output "PrunePending: $normOldTarget"
+                } else {
+                    $backup = Get-BackupDirectory $normOldTarget
+                    New-Item -ItemType Directory -Path $backup -Force | Out-Null
+                    Copy-Item -LiteralPath $normOldTarget -Destination $backup -Recurse -Force
+                    Remove-Item -LiteralPath $normOldTarget -Recurse -Force
+                    $new.Remove($oldTarget)
+                    $manifestDirty = $true
+                    Write-Output "Pruned: $normOldTarget"
+                }
+            } elseif (-not $CheckOnly) {
+                $new.Remove($oldTarget)
+                $manifestDirty = $true
+            }
         }
 
         if (-not $CheckOnly -and $PruneBackups) {

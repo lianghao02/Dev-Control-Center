@@ -9,4 +9,5 @@
 - [ ] 5. `CHANGELOG.md` 已完整記載版本里程碑與功能亮點。
 - [ ] 6. 專案版本號標註正確對齊：在 `00_Dev-Control-Center` 執行 `python scripts/check_release_versions.py <專案編號>`，程式內版本（`version.txt`、`package.json`、`tauri.conf.json`、`.csproj`、`pyproject.toml`）、README 標題與 CHANGELOG 最新已發布標題必須一致（輸出 `OK`）；出現 `ERR` 不得發布。
 - [ ] 6a. 發布後：建立 annotated tag（`vX.Y.Z`）並推送；網頁型專案即使沒有附件也要打 tag（說明寫明對應提交），再執行 `check_release_versions.py --online` 確認 tag 與 GitHub Release 不落後；同步更新 `13_Project-Hub` 的展示版本（`python scripts/sync_projects.py --mode fallback`）。
+- [ ] 6b. 舊版淨空（驗證通過後）：確認新版實機可用後，清理舊版 GitHub Release、舊 Tag 與舊 `dist/` 產物，僅保留唯一最新版（驗證通過前暫留舊版作回滾保護）。
 - [ ] 7. 無敏感資料、本機個人路徑硬編碼。

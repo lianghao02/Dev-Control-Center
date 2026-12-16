@@ -1,0 +1,11 @@
+{
+  "session-health-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node \"__HOME_REPO__/configs/hooks/session-health-guard.mjs\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

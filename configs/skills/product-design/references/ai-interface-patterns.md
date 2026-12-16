@@ -38,7 +38,7 @@ AI 功能會帶來傳統軟體沒有的不確定性與狀態，必須明確設�
 
 ## 2. 設計新應用或重大功能時之輸出結構 (Full Mode Output Pattern)
 
-僅於 Full Mode（新產品概念、跨螢幕流程或結構級設計決策）時依序輸出下列章節（若涉及未定義的需求探索，先依 `lianghao-development` 第 5 節唯讀探索）：
+僅於 Full Mode（新產品概念、跨螢幕流程或結構級設計決策）時依序輸出下列章節（若涉及未定義的需求探索，先依 `lianghao-development` 之 `references/project-product-assessment.md` 第 5 節唯讀探索）：
 
 1. **產品定位摘要 (Summary)**：2–3 句說明解決什麼問題、服務誰。
 2. **產品結構與資訊架構 (Product Structure & IA)**：核心分區、導覽結構與設立理由。

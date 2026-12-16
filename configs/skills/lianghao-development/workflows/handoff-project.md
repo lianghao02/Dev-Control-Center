@@ -15,3 +15,5 @@
 3. **更新專案 HANDOFF.md**：
    - 依照 `templates/handoff.md` 標準結構填寫。
    - 確保下一個 Agent 能從斷點直接平順接手。
+4. **對話改名與開新對話（Antigravity 環境選用）**：
+   - 若於支援對話管理 API（`ANTIGRAVITY_LS_ADDRESS`）之 Antigravity 環境且本階段告一段落或使用者主動要求切換，依全域憲法 §4.2 擬好新、舊標題並用 `ask_question` 彈出 4 選 1 白話切換卡片，確認後務必透過**內建終端機（如 `run_command`，勿用 MCP 殼層工具）**執行 `00_Dev-Control-Center/configs/hooks/session-handoff.mjs`（若工作區內無該目錄，先讀 `%USERPROFILE%\.gemini\config\hooks.json` 取 `session-health-guard.mjs` 同目錄路徑；參數對應：① `--old-title --new-title`、② 再加 `--prompt`、③ `--old-title --rename-only`、④ 不執行），並附上 `[前往新對話](conversation://<id>)` 連結。

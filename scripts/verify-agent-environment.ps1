@@ -1,7 +1,8 @@
 ﻿# UTF-8 Compatibility
 [CmdletBinding()]
 param(
-    [switch]$Detailed
+    [switch]$Detailed,
+    [switch]$SkipHooksConfig
 )
 
 $ErrorActionPreference = 'Stop'
@@ -103,17 +104,81 @@ if ($report.ResolverPass) {
     }
 }
 
-# 3. 驗證 Pilot 的引用規則
+# 3. 驗證 Antigravity 與 Codex 核心全域設定（AGENTS.md 與 hooks.json）已同步至中央來源
+$homeRepoRoot = if ($report.ResolverPass -and $res.PSObject.Properties['ControlCenterPath'] -and -not [string]::IsNullOrWhiteSpace([string]$res.ControlCenterPath)) {
+    [string]$res.ControlCenterPath
+} else {
+    Split-Path -Parent $PSScriptRoot
+}
+$normalizedHomeRepo = [IO.Path]::GetFullPath($homeRepoRoot).TrimEnd('\', '/')
+if ($normalizedHomeRepo -match '^[a-z]:') {
+    $normalizedHomeRepo = $normalizedHomeRepo.Substring(0, 1).ToUpperInvariant() + $normalizedHomeRepo.Substring(1)
+}
+$canonicalAgents = Join-Path $homeRepoRoot 'configs\AGENTS.md'
+$canonicalAgentsHash = if (Test-Path -LiteralPath $canonicalAgents -PathType Leaf) { Get-TreeHash $canonicalAgents } else { $null }
+
 if ($report.ResolverPass) {
-    $report.AntigravityReferencePass = $true
-    $report.CheckDetails += "[PASS] Antigravity 可透過共用 Resolver 取得 Canonical Skill（僅驗證引用規則）"
-    Write-Host $report.CheckDetails[-1] -ForegroundColor Green
+    $agyAgents = Join-Path $env:USERPROFILE '.gemini\config\AGENTS.md'
+    $agyHooks = Join-Path $env:USERPROFILE '.gemini\config\hooks.json'
+    $canonicalHooks = Join-Path $homeRepoRoot 'configs\hooks.json'
+    $agyIssues = @()
+
+    if (-not $canonicalAgentsHash) {
+        $agyIssues += "中央來源缺少 configs\AGENTS.md"
+    } elseif (-not (Test-Path -LiteralPath $agyAgents -PathType Leaf)) {
+        $agyIssues += "缺少部署檔：$agyAgents"
+    } elseif ((Get-TreeHash $agyAgents) -ne $canonicalAgentsHash) {
+        $agyIssues += "內容與中央來源不一致：$agyAgents"
+    }
+
+    if (-not $SkipHooksConfig) {
+        if (-not (Test-Path -LiteralPath $canonicalHooks -PathType Leaf)) {
+            $agyIssues += "中央來源缺少 configs\hooks.json"
+        } else {
+            $resolvedHomeRepo = $normalizedHomeRepo.Replace('\', '/')
+            $expectedHooksText = (Get-Content -LiteralPath $canonicalHooks -Raw -Encoding UTF8).Replace('__HOME_REPO__', $resolvedHomeRepo)
+            $expectedHooksStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($expectedHooksText))
+            try { $expectedHooksHash = (Get-FileHash -InputStream $expectedHooksStream -Algorithm SHA256).Hash }
+            finally { $expectedHooksStream.Dispose() }
+            if (-not (Test-Path -LiteralPath $agyHooks -PathType Leaf)) {
+                $agyIssues += "缺少部署檔：$agyHooks"
+            } elseif ((Get-FileHash -LiteralPath $agyHooks -Algorithm SHA256).Hash -ne $expectedHooksHash) {
+                $agyIssues += "內容與中央來源不一致：$agyHooks"
+            }
+        }
+    }
+
+    if ($agyIssues.Count -eq 0) {
+        $report.AntigravityReferencePass = $true
+        $hooksLabel = if ($SkipHooksConfig) { '（已略過 hooks.json 檢核）' } else { '與 hooks.json ' }
+        $report.CheckDetails += "[PASS] Antigravity 全域憲法${hooksLabel}已與中央來源一致"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Green
+    } else {
+        $report.CheckDetails += "[FAIL] Antigravity 全域設定檢核未通過：$($agyIssues -join '；')"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+    }
 }
 
 if ($report.ResolverPass) {
-    $report.CodexReferencePass = $true
-    $report.CheckDetails += "[PASS] Codex 可透過共用 Resolver 取得 Canonical Skill（僅驗證引用規則）"
-    Write-Host $report.CheckDetails[-1] -ForegroundColor Green
+    $codexAgents = Join-Path $env:USERPROFILE '.codex\AGENTS.md'
+    $codexIssues = @()
+
+    if (-not $canonicalAgentsHash) {
+        $codexIssues += "中央來源缺少 configs\AGENTS.md"
+    } elseif (-not (Test-Path -LiteralPath $codexAgents -PathType Leaf)) {
+        $codexIssues += "缺少部署檔：$codexAgents"
+    } elseif ((Get-TreeHash $codexAgents) -ne $canonicalAgentsHash) {
+        $codexIssues += "內容與中央來源不一致：$codexAgents"
+    }
+
+    if ($codexIssues.Count -eq 0) {
+        $report.CodexReferencePass = $true
+        $report.CheckDetails += "[PASS] Codex 全域憲法已與中央來源一致"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Green
+    } else {
+        $report.CheckDetails += "[FAIL] Codex 全域設定檢核未通過：$($codexIssues -join '；')"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+    }
 }
 
 # 4. 依部署分流清單逐一比對受管 Skill 的整個目錄。
