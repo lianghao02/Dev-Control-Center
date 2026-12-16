@@ -3,53 +3,40 @@
 ## 核心元資料
 - **Repository**：lianghao02/Dev-Control-Center
 - **Branch**：main
-- **Commit SHA**：本輪提交（繼 `b08ad69` 後之第一波治理整併與 v8.11 交付）
+- **Commit SHA**：繼 `29b49d6` 後之第二波跨專案治理修補提交（已全數提交並推送至各專案 `origin/main`）
 - **Skill Version**：v1.0.0
-- **Task Type**：AUDIT / IMPROVE / HANDOFF
+- **Task Type**：IMPROVE / HANDOFF
 - **Local Path Hint**：00_Dev-Control-Center
 
 ## 目前狀態
-可交付（第一波全數完成、本機 Antigravity 與 Codex 已同步部署、全套自動化測試通過，並已提交推送至 `origin/main`）。
+可交付（第二波跨專案 `AGENTS.md` 與 `HANDOFF.md` 漂移修補全數完成並通過驗證：20/20 受管專案全數齊備 `AGENTS.md` 與 `HANDOFF.md`，`design-system` 亦已補齊 `AGENTS.md`，且 9 個異動 Git Repository 皆已提交並推送至 `origin/main`）。
 
-## 本輪已完成與異動
-1. **全域憲法升級至 `v8.11`（`configs/AGENTS.md`）**：
-   - 第 0 節補上「白話優先與不盲從（反迎合）」，要求先講實際影響、產品介面禁工程黑話，且遇引導式提問不得一味附和。
-   - 第 1.5 節統一全生態系三色分級（🔴 阻斷／🟡 重要／🟢 改善建議），移除與 P0–P3 並存的衝突。
-   - 第 2 節補上「使用者手動貼上之終端指令必帶切換目錄或完整路徑」，並精準化第三方外掛防線（區分未經審計外部黑箱外掛與使用者自維可還原本機套件）。
-   - 第 3 節新增「提案收斂與主推先行（禁湊陪跑選項）」，有明確最佳解（含綜合版）直接端 1 套主推，僅互斥分歧時才列 2～3 方案並以三色燈號維度表取代偽精準數字分。
-   - 第 4.2 節升級「對話過長提醒與切換（白話分級）」，支援 Antigravity 一鍵改名＋開新對話（補齊 `00_Dev-Control-Center/configs/hooks/session-handoff.mjs` 路徑與 `hooks.json` 反查指引）及 Codex 純文字降級。
-2. **對話健康度 Hook 與一鍵改名開新對話工具（本輪首次納入版控）**：
-   - 新增 `configs/hooks.json`（Antigravity `PreInvocation` Hook 設定，搭配 `sync_codex.ps1` 部署與 `-SkipHooksConfig` 參數）。
-   - 新增 `configs/hooks/session-handoff.mjs`（零外部相依 `node:http`/`node:https` 呼叫 `ConversationService`，先建立新對話並驗證 `newId` 再改舊對話避免半殘、保留舊標籤並補 `handed-off`、`--no-rename` 仍繼承 `environmentId`、補齊 IPv6 去括號與 `--timeout`、`GetConversation` 失敗明確警告）。
-   - 新增 `configs/hooks/session-health-guard.mjs`：採增量 `lastByteOffset` 分塊讀取＋字串預過濾（避免大檔撞 5 秒 Hook 逾時）、狀態檔原子寫入、環境變數正整數防呆、`/compact` 回落自動下修重提醒基準，並依 176 串實測校準門檻（`warnSteps: 400`、`critSteps: 750`、`reRemindDeltaSteps: 200`）與全繁中白話分級提示。
-   - 新增 `scripts/tests/test_session_handoff.mjs`（涵蓋 RPC 順序、失敗不誤改舊對話、`--no-rename` 環境繼承、增量讀取、`/compact` 重提醒與步數門檻驗證）。
-3. **解除 4 處跨 Skill 規則衝突與過時參照**：
-   - 統一「單一最新版淨空原則（驗證通過前暫留回滾、通過後清舊 Release／舊 Tag／舊 `dist/`）」於 `release-policy.md`、`release-project.md`、`release-gate.md`、`python-environments.md` 與 `windows-tool-ux/SKILL.md`。
-   - 統一嚴重度標籤與無假分數評分表於 `agent-execution.md`、`audit-project.md`、`templates/handoff.md`、`templates/project-scorecard.md`、`project-product-assessment.md`、`lianghao-playbook/references/preferences.md`，並同步 `handoff-project.md` 納入 Antigravity 切換流程。
-   - 修正 `project-planning/agents/openai.yaml` 過時觸發描述與 `product-design/references/ai-interface-patterns.md` 斷裂章節引用。
-   - 更新 `lianghao-playbook`（`SKILL.md`、`project-blueprints.md`、`anti-patterns.md`、`problem-solutions.md`）納入 `23_Local-Keep-Notes`（21 個專案）、對齊視覺雙家族口徑、補錄 File System Access 重開機授權防呆並移除「無縫」用語；同時已透過 `git merge --ff-only origin/main` 合併 PR #2（`design-and-regression-checklist.md`）。
-4. **修復 3 項核心腳本與清冊缺陷（含金魚壓測加固）**：
-   - 修復 `scripts/sync_codex.ps1`：支援 `configs/hooks.json` 部署與 `-SkipHooksConfig`；`Sync-ManagedItem` 改回傳物件根治 `-CheckOnly` 吞輸出與誤判 `$manifestDirty`（含首次納管同名檔寫入 Manifest）；新增路徑正規化（尾斜線＋磁碟代號大寫）與下架 Skill 第一層子目錄安全清理（含本機修改比對與 ReparsePoint 保護）。
-   - 修復 `scripts/verify-agent-environment.ps1`：以實際雜湊比對驗證 Antigravity（`AGENTS.md` + `hooks.json`，支援 `-SkipHooksConfig`、磁碟代號正規化與缺中央檔報錯）與 Codex（`AGENTS.md`）全域設定。
-   - 補齊 `development-repositories.json` 缺漏之 3 個 Git 專案（`15_Daily-Drink-Calculator`、`21_LPR-Track-Analyzer`、`23_Local-Keep-Notes`，全清單達 20 個 Repo），並同步更新 `IMPROVEMENTS.md`。
+## 本輪已完成與異動（第二波：跨專案 `AGENTS.md` 與 `HANDOFF.md` 漂移修補）
+1. **補齊 3 份缺漏核心治理文件**：
+   - `21_LPR-Track-Analyzer/AGENTS.md`：補齊純靜態離線邊界、傳統 `<script>` 載入順序、預設零外連紙面底圖與防 XSS／個資紅線、六表 Excel 匯出契約與合成資料驗證指令。
+   - `design-system/AGENTS.md`：補齊 `mobile-series.tokens.json` 單一真理來源、`tokens-folder/` 自動同步規範、WCAG 2.1 對比門檻、三專案 CSS／Manifest 對齊邊界與 `validate-tokens.mjs` 驗證指令。
+   - `15_Daily-Drink-Calculator/HANDOFF.md`：依標準交接範本補齊 `07b7ceb` 現況、14/14 實測基線與單檔離線版同步提醒。
+2. **修補 6 個專案過時或矛盾之 `AGENTS.md`（並同步 5 份落後之 `HANDOFF.md`）**：
+   - `03_Police-Image-Toolkit`：泛化 `.NET 8 SDK` 版本寫死、補齊 `scripts/test.ps1` 同時執行 `CoreTests` 與 `IndexTests` 說明、補入 v11.7.0 2D 天青視覺風格／`RUN-DEV.bat`／`%LOCALAPPDATA%` 鎖檔與日誌邊界；同步修正 `HANDOFF.md` 殘留 `v11.6.0` 與模糊 SHA（改對齊 `297b668`）。
+   - `04_Photo-Report-Generator`：消除「原生 ES 模組」與實際傳統 `<script>` 依序載入的自相矛盾、補齊檔案地圖漏列之 `js/ui/modal-ui.js`／零行內事件 CSP／`?v=` 快取更新機制，以及完整 `npm run test:all` 驗證指令；同步將 `HANDOFF.md` 由「待提交」更新為 `3bbd7d9` 已推送現況與三色分級。
+   - `07_auto-learning-bot`：更新 `PySide6` 為 `PySide6-Essentials` 與 `build_portable_release.py` 260 字元／`MSVCP140*.dll` 邊界；修正「API Key 絕不上傳」矛盾改為精準區分服務認證與日誌／介面脫敏、補齊臺北 E 大 `"匿名"` 與 TLS 防線；驗證指令補齊 `scripts/qa.ps1` 與 `powershell`／`pwsh` 雙相容。
+   - `08_Financial-Data-Parser`：修正「免建置」說法，明確區分執行期零依賴與開發期同步產物（`npm run build:worker`、`scripts/build-css.ps1`、`js/bank-rules.js` 372 家金融機構碼數規則）；補齊多工作表、跨行歸戶、同名檔與單欄三步驟介面邊界及 `npm test` 驗證指令；同步更新 `HANDOFF.md` 至最新提交 `e85b661`（26/26 測試通過）。
+   - `09_PaperSwitch`：解除「嚴禁以點陣圖縮圖二次重壓為 PDF」與 v4.9.0「縮小 PDF 容量」功能之直接矛盾（明定預設維持無損向量合成，僅使用者主動勾選中／高度掃描件壓縮時始由 `PdfCompressionService` 重繪並具不越壓越大保護）；補上 PowerPoint 唯讀防誤關保護、精簡重複全域憲法條款並補齊 `powershell`／單檔建置與啟動器測試指令；同步更新 `HANDOFF.md` 至 `v4.9.0`（`603e2ea`、147/147 測試）。
+   - `11_Calendar-Card-App`：修正過時「莫蘭迪」視覺為 `design-system/mobile-series` 暖紙手帳觸感系（寶藍 `#2563EB`／暖紙底 `#FAF5E8`）、修正「未完成前不得切換」與「未來導入 PWA」為現行 Firebase 正式上線與標準 PWA／SW 隔離邊界，並補齊 `npm test`、`npm run test:rules` 與 `validate-tokens.mjs` 驗證指令；同步校準 `HANDOFF.md` 至 `1dafee1`（29/29 測試通過）。
 
-## 尚未完成（留待下一輪第二波）
+## 尚未完成（留待後續選做）
 - **🔴 阻斷（必須修）**：無。
-- **🟡 重要（建議下輪新對話處理）**：
-  - 補齊 `21_LPR-Track-Analyzer` 與 `design-system` 之 `AGENTS.md`，以及 `15_Daily-Drink-Calculator` 之 `HANDOFF.md`。
-  - 修正 6 個專案過時或矛盾的 `AGENTS.md`（`03`、`04`、`07`、`08`、`09`、`11`）。
+- **🟡 重要（當次修正）**：無（第一波與第二波核心治理項目皆已完成並推送）。
 - **🟢 改善建議（可做可不做）**：
   - 清理受版控歷史備份 `configs/backups/AGENTS.workspace-root-20260812.md`、工作區空目錄 `.codex\` 與 `sync_codex.ps1`/`skill-resolver.ps1` 棄用根目錄 `skills/` 分支。
   - 視需要整併過度碎片化的領域 Skill 參考檔並泛化 `check_skill_contracts.py:153`。
 
 ## 驗證結果與限制
-- `scripts/sync_codex.ps1`、`scripts/verify-agent-environment.ps1`：UTF-8 BOM 驗證通過。
-- `scripts/sync_codex.ps1 -CheckOnly`：完整輸出 33 項目標（12 Pending / 21 Current）。
-- `scripts/sync_codex.ps1 -Execute`：首次同步 12 項並寫入 Manifest；二次重跑為 0 項非 Current（冪等無誤判）。
-- `node scripts/tests/test_session_handoff.mjs`：PASS（6/6）。
-- `py -3 scripts/tests/test_skill_contracts.py`：PASS（8/8）。
-- `scripts/verify-agent-environment.ps1`：ALL PASS（29 個 Skill 目標＋雙方 `AGENTS.md`＋`hooks.json` 全數一致）。
-- `scripts/tests/test_skill_environment.ps1`：PASS（8/8）。
-- `scripts/tests/test_v16_acceptance.ps1`：PASS（11/11，已涵蓋 20 個受管 Repo 且 `check_release_versions.py` 0 矛盾）。
-- `scripts/tests/test_git_status.ps1`：ALL PASS。
-- 已完成 `git commit` 與 `git push` 至 `origin/main`。
+- `03_Police-Image-Toolkit`、`09_PaperSwitch`：`git diff --check` 通過（僅修改 Markdown 治理文件）。
+- `04_Photo-Report-Generator`、`07_auto-learning-bot`：`git diff --check` 與 `scripts/qa.ps1` 通過。
+- `08_Financial-Data-Parser`：`git diff --check`、`npm test` 與 `scripts/qa.ps1` 通過（Worker 同步檢查通過、26/26 測試通過）。
+- `11_Calendar-Card-App`：`git diff --check`、`npm test`（29/29 通過）與 `scripts/qa.ps1` 通過。
+- `15_Daily-Drink-Calculator`：`git diff --check` 與 `node --test tests/recipes.test.mjs` 通過（14/14 通過）。
+- `21_LPR-Track-Analyzer`：`git diff --check` 與 `node --test tests/analyzer.test.js` 通過（13/13 通過、1 項外部實檔略過）。
+- `design-system`：`node mobile-series/scripts/validate-tokens.mjs` 通過（115 Tokens、14 組 WCAG 對比、3 專案 CSS／Manifest 對齊全數 PASS）。
+- 第一波歷史紀錄（v8.11 憲法、Hook 工具與同步腳本）保留於提交 `29b49d6` 及其前版 `HANDOFF.md`。
