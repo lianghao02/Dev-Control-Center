@@ -3,7 +3,7 @@
 ## 核心元資料 (Metadata)
 - **Repository**：lianghao02/Dev-Control-Center
 - **Branch**：main
-- **Commit SHA**：基底 `a4e36a8`（本輪將 2026-12-21 全生態系健檢三批施工正式部署並提交推送至 `origin/main`）
+- **Commit SHA**：`3c2bb1c`（2026-12-21 全生態系健檢三批施工＋16 倉全數完成部署、驗證與推送）
 - **Skill Version**：v1.0.0
 - **Task Type**：IMPROVE / FIX / HANDOFF
 - **Local Path Hint**：00_Dev-Control-Center
@@ -11,7 +11,7 @@
 ---
 
 ## 目前狀態
-三批施工已完成本機部署、環境驗收與跨專案提交推送（`sync_codex.ps1 -Execute` 與 `verify-agent-environment.ps1` 全數 PASS；`13_Project-Hub` 與 13 個治理檔同步專案皆已 `commit` 並推送至遠端且工作區 CLEAN；`00_Dev-Control-Center` 隨本檔一併提交推送）。僅餘 `21_LPR-Track-Analyzer` 既有未提交修改維持原樣待獨立決策。
+三批施工與跨專案收尾已全數完成（`sync_codex.ps1 -Execute` 與 `verify-agent-environment.ps1` 全數 PASS；`00_Dev-Control-Center`、`13_Project-Hub`、13 個治理檔同步專案及 `21_LPR-Track-Analyzer` 全部已驗證、提交並推送至遠端，所有 Git 工作區皆為 CLEAN）。
 
 ## 本輪已完成與異動（2026-12-21 全生態系健檢三批施工）
 1. **第一批（急修安全與壞檔）**：
@@ -29,15 +29,15 @@
    - `21_LPR-Track-Analyzer` 維持原樣未動（工作區原有 `+891 / -228` 行未提交修改，待使用者確認收斂方式）。
 
 ## 尚未完成 (Remaining Work)
-- **🔴 阻斷（必須修）**：`21_LPR-Track-Analyzer` 既有未提交大改（`css/style.css`、`index.html`、`js/app.js`、`js/map.js`，`+891 / -228`；內容為多車 >6 車自動收斂軌跡、預覽／鎖定模式、配色防撞色與共現清單折疊等 UX 實作草稿，JS 語法通過但尚未補測／提交）待使用者決定處置方式。
-- **🟡 重要（當次修正）**：無（本機部署、環境驗收與 15 個 Git 倉收尾提交推送均已完成）。
+- **🔴 阻斷（必須修）**：無（`21_LPR-Track-Analyzer` 多車 UX 優化已完成 `.legend-tip` 修補、語法／單元回歸 13/13 與 Playwright `file://` 全互動實測，提交推送 `706b274` 並結案）。
+- **🟡 重要（當次修正）**：無（本機部署、環境驗收與 16 個 Git 倉收尾提交推送均已完成）。
 - **🟢 改善建議（暫緩）**：報告§五列舉之舊檔清理（空目錄 `.codex\`、0B `cases.db`、`configs/backups/AGENTS.workspace-root-20260812.md` 等）可於後續順手處理。
 
 ## 驗證結果 (Validation)
 - 本機部署與環境驗收：`sync_codex.ps1 -Execute` 成功部署憲法 v8.12、同步 23 個 Skill 部署目標並清理 6 個已下架舊目錄；`verify-agent-environment.ps1` 全數通過（ALL PASS）。
 - `00_Dev-Control-Center`：`check_skill_contracts.py`（12 Skills / 23 targets / 2 `.ps1` PASS）、`test_skill_contracts.py`（10/10）、`test_skill_environment.ps1`（8/8）、`test_agy_portable_sync.ps1`（7/7）、`test_session_handoff.mjs`（11/11）、`test_git_status.ps1`（6/6）、`test_python_environment_boundaries.py`（3/3）、`test_v16_acceptance.ps1`（11/11）、`git diff --check` PASS。
-- 跨專案交付：14 個相鄰倉（`13_Project-Hub` `4b034d3` 及 13 個治理檔同步倉：`01` `ea69980`、`02` `ccffe99`、`04` `d5e93c5`、`07` `461e07f8`、`09` `c2bedb6`、`12` `910fff5`、`14` `90d3f1f`、`16` `fd0d0fc`、`17` `8f20782`、`18` `a0e97ff`、`19` `5ab8e56`、`22` `a0841f5`、`23` `e4c144b`）全數提交推送完成且 Working Tree CLEAN。
+- 跨專案交付：15 個相鄰倉（`13_Project-Hub` `4b034d3`、`21_LPR-Track-Analyzer` `706b274` 及 13 個治理檔同步倉：`01` `ea69980`、`02` `ccffe99`、`04` `d5e93c5`、`07` `461e07f8`、`09` `c2bedb6`、`12` `910fff5`、`14` `90d3f1f`、`16` `fd0d0fc`、`17` `8f20782`、`18` `a0e97ff`、`19` `5ab8e56`、`22` `a0841f5`、`23` `e4c144b`）全數提交推送完成且 Working Tree CLEAN。
 
 ## Git 狀態與下一步建議
-- Working Tree：本輪提交推送後為 Clean（`main` 與 `origin/main` 同步）。
-- 下一步：依使用者對 `21_LPR-Track-Analyzer` 未提交修改的拍板結果，另行於該專案補齊測試與提交，或另開分支保留。
+- Working Tree：全工作區 16 個異動 Git 倉皆為 Clean 並與遠端同步。
+- 下一步：可依需要另開專案對話進行日常開發，或順手執行上述 🟢 舊檔清理。
