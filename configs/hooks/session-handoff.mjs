@@ -5,6 +5,7 @@ import https from "node:https";
 
 const DEFAULT_OLD_TAG = "handed-off";
 const DEFAULT_TIMEOUT_MS = 10000;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
 function printHelp() {
   const lines = [
@@ -141,7 +142,10 @@ function parseAddress(rawAddress) {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`不支援的 ConversationService 協定：${url.protocol}`);
   }
-  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!LOOPBACK_HOSTS.has(hostname)) {
+    throw new Error(`拒絕連線至非本機 loopback 位址：${hostname}（僅允許 127.0.0.1 / localhost / ::1）`);
+  }
   const defaultPort = url.protocol === "https:" ? 443 : 80;
   return {
     protocol: url.protocol,

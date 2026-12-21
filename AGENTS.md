@@ -38,3 +38,4 @@
 ## 4. 共用 Skill 唯一來源
 - 本專案維護全生態系標準規範 Skill：`configs/skills/lianghao-development`（Canonical Source）與其動態探索工具 `scripts/skill-resolver.ps1`。
 - 禁止於其他專案複寫或拷貝完整 Skill 內容。
+- **`skill-creator` 跨平台提醒**：`skill-creator` 依 `configs/skills-manifest.json` 屬 `antigravityOnly`；Codex 工作階段若需新增、整併或驗證 Skill，須直接先讀 `configs/skills/skill-creator/SKILL.md` 再動手，並執行 `python scripts/check_skill_contracts.py` 驗收。

@@ -17,7 +17,7 @@
 完成 PaperSwitch v4.2.1 之發布驗收與維護結案。
 
 ## 基準與已確認事實 (Baseline & Confirmed Facts)
-- .NET 8 WPF 桌面專案，核心代碼位於 `dotnet-src/`。
+- .NET 8 WPF 桌面專案，核心程式碼位於 `dotnet-src/`。
 - Office COM 元件受 STA 與專屬釋放機制保護。
 
 ## 已完成 (Completed)

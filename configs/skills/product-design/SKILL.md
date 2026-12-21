@@ -11,12 +11,12 @@ description: 用於分析與設計專案 UI／UX、操作流程、資訊層級�
 
 1. **語言**：所有分析、設計規格與介面文案一律使用標準台灣繁體中文。
 2. **探索與執行分流**：
-   - 使用者要求「規劃產品／問卷引導／重新評估專案」且方向未定時，先依 `lianghao-development` 之 `references/project-product-assessment.md` 第 5 節進入唯讀引導探索，不寫入程式碼。
+   - 使用者要求「規劃產品／問卷引導／重新評估專案」且方向未定時，先依 [產品探索與實作規劃](../lianghao-development/references/product-discovery-and-planning.md) 進入唯讀引導探索，不寫入程式碼。
    - 需求已明確或要求直接實作、修改、修復時，依既有架構直接執行，不阻斷於問卷。
 3. **系統字型與離線優先**：Windows 桌面工具、免安裝 Portable、公務／行政系統優先採用系統字型堆疊（`Segoe UI`, `Microsoft JhengHei UI`, `system-ui`），不強制引入外部 Web Fonts。
 4. **規模與門檻裁剪**：完整產品／重度互動依循全套 8 種元件狀態與反應指標；小型內部工具與局部修復依 `windows-tool-ux` 實測體感與最小修改原則按需套用，不因美化延後發布。
-5. **案例比較與反制式 AI 介面（依 `lianghao-development` `references/agent-execution.md` 第 3、4 節）**：
-   - 全新 UI、整體改版或重大流程調整前，先理解用途並比較 **2～3 個可查證案例**（成熟軟體、GitHub 開源 UI 或遊戲介面），註明來源與參考原因；一般局部修復不強制研究。
+5. **案例比較與反制式 AI 介面（詳見 [風格探索與遊戲風 UI](references/style-and-game-ui.md)）**：
+   - 全新 UI、整體改版或重大流程調整前，先理解用途並比較 **2～3 個可查證案例**（成熟軟體、GitHub 開源 UI 或遊戲介面），註明來源與參考原因；既有產品線可對照 `lianghao-playbook` 現有視覺家族與回歸檢核清單作為起點，一般局部修復不強制重選。
    - 未指定風格時依產品性質自主選型，避免無理由堆疊圓角卡片、白底紫漸層、裝飾陰影、無用浮動面板或過多彩色圖示。
    - 工具軟體套用遊戲風格 UI 時須分開選定「遊戲類型」與「美術風格」，嚴禁自行加入等級／經驗值／成就／虛擬貨幣或把日常操作改成難懂術語；僅要求 UI 預覽圖時應依實際功能生圖且不修改正式程式。
 
@@ -46,6 +46,7 @@ description: 用於分析與設計專案 UI／UX、操作流程、資訊層級�
 
 ## 5. 詳細參考文件（按需讀取）
 
+- `references/style-and-game-ui.md`：全新 UI 外部案例比較、自主風格選型、反制式 AI 介面與遊戲風格工具 UI 完整規範。
 - `references/design-standards.md`：完整產品定調、IA 規範、8 狀態定義、視覺系統、Design Tokens 分層、Anti-Patterns 與交付前 Quality Bar。
-- [選用設計工具](references/design-tools.md)：僅在明確評估自動偵測器或獨立圖表輸出時讀取；一般 UI 任務不載入。
+- `references/ui-review.md`：UI 審查與修改複驗流程，及按需評估之外部自動偵測／製圖工具邊界。
 - `references/ai-interface-patterns.md`：AI 原生介面信任／串流／人機把關模式，以及 Full Mode 的 8 段式輸出格式。

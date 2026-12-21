@@ -3,38 +3,19 @@ name: taiwan-office-automation
 description: 臺灣公務與辦公文件資料自動化共用技能庫。涵蓋民國日期時間正規化、Excel 帳號與長數字完整性保護、Word/PDF 套版生成、臺灣正式公文語氣與公務流程規範。處理民國年、公文、簽呈、函稿、帳號或身分證字號等長數字欄位、Excel 前導零與 Word/PDF 報表時使用。
 ---
 
-# 🏛️ Taiwan Office Automation Skill (v1.0.0)
+# 🏛️ Taiwan Office Automation Skill
 
-本技能提供臺灣公務與行政辦公自動化之專門領域知識、資料保護策略與文件排版規範。
+本技能提供臺灣公務與行政辦公自動化之領域規範、資料完整性保護與正式公文寫作準則。
 
-## 1. 核心知識領域
+## 核心規則摘要
 
-1. **民國日期時間規範 (ROC Date & Time)**：精準辨識解析民國紀年（如 `114/09/05`、`1140905`）與時間戳（`130700` ➜ `13:07:00`），區隔顯示與底層儲存。
-2. **Excel 資料語意完整性 (Excel Data Preservation)**：保護銀行帳號、身分識別碼、電話、長數字與前導零，嚴禁被 Excel 轉為科學記號（`1.23E+15`）。
-3. **金額與識別碼分離原則**：金額可進行整數化與千分位格式化；帳號、電話、ATM 代碼等識別碼一律作為純文字處理。
-4. **Word / Office 套版與 COM 安全**：樣板套印、動態表格、圖片縮放排版；不依賴固定印表機或使用者本機 `Normal.dotm`。
-5. **PDF 資料處理與雙軌辨識**：區分「文字型 PDF」與「掃描型 PDF」，原則上不覆寫原始 PDF。
-6. **臺灣正式文書語氣 (Formal Writing)**：符合臺灣公務正式結構與繁體中文用語；缺漏資訊明確以 `[待補]` 標註，嚴禁捏造人名、案號或案情。
+1. **民國日期時間**：精準解析三碼／二碼民國年（`114/09/05`、`1140905`、`891231`）與緊湊時間戳（`091530` ➜ `09:15:30`）；底層採 ISO-8601、顯示再轉民國年，無法判讀或非法日期原值保留並標註警告，嚴禁盲目推測。
+2. **Excel 長數字與前導零保護**：銀行帳號、身分證字號、市話／手機、案號、文號、郵遞區號等一律以**純文字（Text / `@`）**保存，嚴防科學記號（`1.23E+15`）與去零失真；金額欄位與識別碼欄位嚴格分離。
+3. **Word／Office 與 PDF 處理**：Word 優先採樣板檔（`.dotx`/`.docx`）填入書籤，不依賴本機 `Normal.dotm` 或固定印表機；COM 必在 `finally` 釋放（`Marshal.FinalReleaseComObject`）；PDF 區分文字型（文字層擷取）與掃描型（本機 OCR），不就地覆寫原始卷宗。
+4. **臺灣公務文書與離線紅線**：採「主旨／說明／辦法（擬辦）」結構與 100% 台灣繁體中文；缺漏人名／案號／金額必標 `[待補]` 絕不捏造；機敏／個資預設本機離線處理，範例與測試一律使用去識別化假資料。
+5. **跨 Skill 協作**：OpenXML 公務版型、Office COM 生命週期與 IGEF 加密 PDF 實作細節可延伸對照 `lianghao-playbook`（`[04]`、`[08]`、`[09]`）。
 
-## 2. 目錄結構與資源指引
+## 按需讀取參考文件
 
-- **規範文件（`references/`）**：
-  - `roc-date-time.md`：民國年、西元年、時間格式轉換原則與邊界。
-  - `excel-data-preservation.md`：防範長數字科學記號與前導零消失之保存機制。
-  - `word-office-automation.md`：Word 套版、COM 生命週期與環境相容性。
-  - `pdf-document-processing.md`：PDF 擷取、重組與雙軌文字處理。
-  - `taiwan-formal-writing.md`：臺灣公文與正式函文之語意風格與事實約束。
-  - `public-sector-workflows.md`：警政、行政機關工作資料處理常見情境。
-- **標準流程（`workflows/`）**：
-  - `normalize-tabular-data.md`：表格欄位類型偵測、清洗與防轉型流程。
-  - `generate-office-document.md`：Word / Excel 報表自動生成與套版驗收。
-  - `transform-pdf-data.md`：PDF 轉結構化資料作業流程。
-  - `review-formal-document.md`：正式文案與公文用字審核流程。
-- **檢核清單（`checklists/`）**：
-  - `excel-integrity.md`：長數字、帳號、日期欄位防呆檢驗清單。
-  - `office-output.md`：跨版本 Office 輸出與排版驗收清單。
-  - `formal-document-review.md`：公務正式用語與未確定事實標記檢核。
-- **範例庫（`examples/`）**：
-  - `roc-datetime.md`：日期時間常見髒資料與轉換對照範例。
-  - `long-number-preservation.md`：帳號、身分證號、電話防失真處理範例。
-  - `formal-writing.md`：公務正式通報與簽呈結構範例文案。
+- [公務資料與 Office／PDF 處理指南](references/office-data-and-docs.md)：民國日期時間正規化、Excel 長數字與前導零保護、Word 套版／COM、PDF 雙軌辨識、檢核清單與範例程式碼。
+- [臺灣公文語氣與公務流程規範](references/official-tone-and-workflow.md)：正式公文三段結構、事實防捏造鐵律、簽呈範例文案、歷史 Big5／固定長度檔案相容與離線個資邊界。

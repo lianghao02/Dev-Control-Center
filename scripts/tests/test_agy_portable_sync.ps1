@@ -50,6 +50,11 @@ try {
             globalPermissionGrants = [PSCustomObject]@{
                 allow = @(
                     'command(C:\Users\alice\AppData\Local\Programs\Python\Python314\python.exe)',
+                    'command(D:\Work\tools\helper.ps1)',
+                    'command("C:\Program Files\Demo\tool.exe" --flag)',
+                    'command(python "D:/scripts/run.py")',
+                    'command(\\fileserver\share\run.exe)',
+                    'command(/home/bob/bin/tool)',
                     'command(.\python-embed\python.exe)',
                     'command(git status)'
                 )
@@ -60,10 +65,12 @@ try {
     $cleanJson = $clean | ConvertTo-Json -Depth 10
     $sanitizeOk = (-not ($cleanJson -match 'secret-pc-host')) -and
                   (-not ($cleanJson -match 'C:\\\\Users\\\\alice')) -and
+                  (-not ($cleanJson -match 'D:\\\\Work|D:/scripts|fileserver|/home/bob')) -and
+                  (-not ($cleanJson -match '"projectId"')) -and
                   (-not ($cleanJson -match 'installedFrom')) -and
                   ($clean['userSettings']['remoteControlEnabled'] -eq $false) -and
                   (@($clean['userSettings']['globalPermissionGrants']['allow']).Count -eq 2)
-    Report-Test '1. 脫敏過濾測試' $sanitizeOk '已移除本機路徑、主機名與 installedFrom，保留可攜規則'
+    Report-Test '1. 脫敏過濾測試' $sanitizeOk '已移除本機路徑（含 D:\、引號、參數、UNC）、projectId、主機名與 installedFrom，保留可攜規則'
 
     # 2. 測試 Merge-AgyConfig 保留新電腦既有憑證與去重白名單
     $targetExisting = [PSCustomObject]@{
@@ -73,21 +80,28 @@ try {
             }
         }
         userSettings = [PSCustomObject]@{
-            remoteControlEnabled  = $true
-            remoteControlHostname = 'new-pc-host'
+            remoteControlEnabled          = $true
+            remoteControlHostname         = 'new-pc-host'
+            enableTerminalSandbox         = $true
+            nonWorkspaceFileAccessPolicy  = 'AGENT_SETTING_POLICY_DENY'
             globalPermissionGrants = [PSCustomObject]@{
                 allow = @('command(git status)', 'command(npm test)')
             }
         }
     }
-    $merged = Merge-AgyConfig -BaseConfig $targetExisting -TemplateConfig $clean
+    $looserTemplate = Convert-PsObjectToOrderedTable $clean
+    $looserTemplate['userSettings']['enableTerminalSandbox'] = $false
+    $looserTemplate['userSettings']['nonWorkspaceFileAccessPolicy'] = 'AGENT_SETTING_POLICY_ALLOW'
+    $merged = Merge-AgyConfig -BaseConfig $targetExisting -TemplateConfig $looserTemplate
     $mergedAllow = @($merged['userSettings']['globalPermissionGrants']['allow'])
     $mergeOk = ($merged['plugins']['gdrive']['installedFrom']['version'] -eq '0.0.11') -and
                ($merged['plugins']['agy-fast']['enabled'] -eq $true) -and
                ($merged['userSettings']['remoteControlHostname'] -eq 'new-pc-host') -and
+               ($merged['userSettings']['enableTerminalSandbox'] -eq $true) -and
+               ($merged['userSettings']['nonWorkspaceFileAccessPolicy'] -eq 'AGENT_SETTING_POLICY_DENY') -and
                ($mergedAllow.Count -eq 3) -and
                ($merged['userSettings']['permissionPreset'] -eq 'AGENT_PERMISSION_PRESET_TURBO')
-    Report-Test '2. 設定安全合併測試' $mergeOk '保留既有外掛來源與新機主機名，白名單去重且不覆蓋'
+    Report-Test '2. 設定安全合併測試' $mergeOk '保留既有外掛來源、新機主機名與較嚴格安全開關，白名單去重且不覆蓋'
 
     # 3. 測試 export_agy_bundle.ps1 隔離匯出（含脫敏快照、本地外掛與略過 install_meta.json）
     $mockOldProfile = Join-Path $tempRoot 'old-pc'
@@ -139,10 +153,22 @@ try {
     $template = Read-JsonAsOrderedTable (Join-Path $homeRepo 'configs\agy-config.template.json')
     $templateStr = $template | ConvertTo-Json -Depth 10
     $devHubRaw = [IO.File]::ReadAllText((Join-Path $homeRepo 'scripts\dev-hub.ps1'), [Text.UTF8Encoding]::new($false))
+    $identityPatterns = [System.Collections.Generic.List[string]]::new()
+    foreach ($val in @($env:USERNAME, $env:COMPUTERNAME)) {
+        if (-not [string]::IsNullOrWhiteSpace($val) -and $val.Length -ge 3) {
+            $identityPatterns.Add([regex]::Escape($val))
+        }
+    }
+    $hasLocalIdentity = ($identityPatterns.Count -gt 0) -and ($templateStr -match ('(?i)(?<![A-Za-z0-9_-])(' + ($identityPatterns -join '|') + ')(?![A-Za-z0-9_-])'))
+    $hasUnsafeTemplate = ($templateStr -match '(?i)[A-Za-z]:\\\\Users\\\\') -or
+                         ($templateStr -match '"projectId"\s*:') -or
+                         ($templateStr -match 'command\((?:git commit|git checkout|cmd\.exe /c run\.bat|Invoke-WebRequest)\)') -or
+                         ($template['userSettings']['enableTerminalSandbox'] -ne $true)
     $centralOk = (@($manifest['plugins']).Count -ge 14) -and
-                 (-not ($templateStr -match 'chia-hao|xh-chiahao')) -and
+                 (-not $hasLocalIdentity) -and
+                 (-not $hasUnsafeTemplate) -and
                  ($devHubRaw -match "'AgyCheck'") -and ($devHubRaw -match "'AgySync'") -and ($devHubRaw -match "'AgyExport'")
-    Report-Test '6. 中樞清單與範本潔淨度測試' $centralOk 'agy-plugins.json 完整、範本無本機個資、dev-hub 選單整合完成'
+    Report-Test '6. 中樞清單與範本潔淨度測試' $centralOk 'agy-plugins.json 完整、範本無本機身分／projectId／高危預設權限、dev-hub 選單整合完成'
     # 6. 測試 export_agy_bundle.ps1 -IncludeConversations（含超過 Windows MAX_PATH 260 字元的長路徑壓縮與還原）
     $mockAgyData = Join-Path $mockOldProfile '.gemini\antigravity'
     $longRelDir = 'brain\de153c76-9ec5-47b4-8d03-b969cfe6d1d7\scratch\dry_run_231_tmp\fake_app\resources\app.asar.unpacked\node_modules\chrome-devtools-mcp\build\src\third_party\issue-descriptions'

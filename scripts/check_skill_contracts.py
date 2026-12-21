@@ -11,6 +11,8 @@ from html import unescape
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 PLATFORMS = {
@@ -25,6 +27,65 @@ LINK_DEFINITION = re.compile(r"^ {0,3}\[([^\]]+)\]:\s*(<[^>]+>|\S+)")
 REF_LINK_USE = re.compile(r"\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]")
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
+
+
+BACKTICK_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`")
+UTF8_BOM = b"\xef\xbb\xbf"
+PS_PARSE_SCRIPT = (
+    "[Console]::InputEncoding = [Text.Encoding]::UTF8; "
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+    "$hasErr = $false; "
+    "while ($null -ne ($p = [Console]::In.ReadLine())) { "
+    "if ([string]::IsNullOrWhiteSpace($p)) { continue }; "
+    "$t = $null; $e = $null; "
+    "[void][System.Management.Automation.Language.Parser]::ParseFile($p, [ref]$t, [ref]$e); "
+    "if ($e -and $e.Count -gt 0) { "
+    "$hasErr = $true; "
+    "foreach ($err in $e) { Write-Output ($p + '|' + $err.Extent.StartLineNumber + '|' + $err.Message) } "
+    "} "
+    "}; if ($hasErr) { exit 2 }"
+)
+
+
+def check_ps1_files(root: Path, ps1_files: list[Path]) -> list[str]:
+    """檢查 .ps1 為單一含 BOM UTF-8 並通過 PowerShell 語法解析。"""
+    errors: list[str] = []
+    syntax_targets: list[Path] = []
+    for ps1 in ps1_files:
+        rel = ps1.relative_to(root)
+        raw = ps1.read_bytes()
+        if raw.startswith(UTF8_BOM + UTF8_BOM):
+            errors.append(f"{rel}: 偵測到雙重 UTF-8 BOM")
+            continue
+        if not raw.startswith(UTF8_BOM):
+            errors.append(f"{rel}: 缺少 UTF-8 BOM（須為單一含 BOM UTF-8 以相容 PS 5.1）")
+        syntax_targets.append(ps1)
+    if not syntax_targets:
+        return errors
+    shell = shutil.which("powershell.exe") or shutil.which("powershell") or shutil.which("pwsh")
+    if not shell:
+        return errors
+    stdin_data = "\n".join(str(p) for p in syntax_targets) + "\n"
+    proc = subprocess.run(
+        [shell, "-NoProfile", "-NonInteractive", "-Command", PS_PARSE_SCRIPT],
+        input=stdin_data,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        for line in proc.stdout.splitlines():
+            parts = line.split("|", 2)
+            if len(parts) == 3:
+                try:
+                    rel = Path(parts[0]).resolve().relative_to(root)
+                except ValueError:
+                    rel = Path(parts[0])
+                errors.append(f"{rel}: PowerShell 語法錯誤（第 {parts[1]} 行）：{parts[2]}")
+        if not proc.stdout.strip():
+            errors.append(f"PowerShell 語法檢查執行失敗：{proc.stderr.strip() or proc.returncode}")
+    return errors
 
 
 def frontmatter(text: str) -> dict[str, str]:
@@ -110,8 +171,10 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
     if set(assigned) != actual:
         errors.append(f"Manifest/目錄不一致：{sorted(set(assigned) ^ actual)}")
     links = inline = 0
+    ps1_files: list[Path] = []
     for name in sorted(actual):
         home = skills / name
+        ps1_files.extend(sorted(home.rglob("*.ps1")))
         try:
             fields = frontmatter((home / "SKILL.md").read_text(encoding="utf-8"))
             if fields["name"] != name or not NAME.fullmatch(fields["name"]):
@@ -148,10 +211,11 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
                     if parsed.fragment and path.suffix.lower() == ".md":
                         if unquote(parsed.fragment) not in markdown_anchors(path.read_text(encoding="utf-8")):
                             errors.append(f"{p.relative_to(root)}: 找不到 Markdown 章節 {ref}")
+                mentioned = [n for n in BACKTICK_NAME.findall(line) if n in actual and n != name]
                 for ref in INLINE.findall(line):
-                    # 行內 references/ 路徑依文件位置或 Skill 根目錄；跨 Skill 須同列明示擁有者。
-                    owner = skills / "lianghao-development" if "`lianghao-development`" in line else home
-                    candidates = [(p.parent / ref).resolve(), (owner / ref).resolve()]
+                    # 行內 references/ 路徑依文件位置、本 Skill 或同列反引號明示之其他 Skill 擁有者解析。
+                    candidates = [(p.parent / ref).resolve(), (home / ref).resolve()]
+                    candidates.extend((skills / owner / ref).resolve() for owner in mentioned)
                     inline += 1
                     target = next((c for c in candidates if c.is_relative_to(skills) and c.is_file()), None)
                     if target is None:
@@ -163,7 +227,9 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
             for label in used_labels:
                 if label not in defined_labels:
                     errors.append(f"{p.relative_to(root)}: 找不到參考式連結定義 [{label}]")
+    errors.extend(check_ps1_files(root, ps1_files))
     return errors, {"skills": len(actual), "links": links, "inline_refs": inline,
+                    "ps1_files": len(ps1_files),
                     "deployment_targets": sum(len(names) * len(PLATFORMS[group]) for group, names in sets.items())}
 
 

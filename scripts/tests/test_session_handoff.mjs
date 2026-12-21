@@ -335,6 +335,24 @@ async function testSessionHandoff() {
   ]);
   assert.notEqual(codexRes.status, 0);
   assert.match(codexRes.stderr, /ANTIGRAVITY_LS_ADDRESS/);
+
+  // 6. 非 loopback 位址一律拒絕連線（防 CSRF Token 外洩）
+  for (const badAddr of ["http://evil.example.com:8080", "127.0.0.1.evil.com:8080", "http://192.168.1.10:8080"]) {
+    const ssrfRes = await runNode(
+      handoffScript,
+      ["--rename-only", "--old-title", "[00_Dev] 測試"],
+      {
+        env: {
+          ANTIGRAVITY_LS_ADDRESS: badAddr,
+          ANTIGRAVITY_CSRF_TOKEN: "never-leak-token",
+          ANTIGRAVITY_CONVERSATION_ID: "old-conv-123",
+        },
+      }
+    );
+    assert.notEqual(ssrfRes.status, 0, `預期拒絕 ${badAddr}`);
+    assert.match(ssrfRes.stderr, /loopback/);
+    assert.doesNotMatch(ssrfRes.stderr, /never-leak-token/);
+  }
 }
 
 async function testSessionHealthGuard() {
@@ -476,6 +494,45 @@ async function testSessionHealthGuard() {
     });
     const redReRemindOut = JSON.parse(redReRemindRes.stdout);
     assert.match(redReRemindOut.injectSteps[0].systemMessage.systemMessage, /\[SessionHealth:RED\]/);
+
+    // 26 輪以上執行 /compact：同步重算輪數／步數基準，不鎖死紅燈
+    const compactTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-health-compact-"));
+    try {
+      const compactLogs = path.join(compactTmpDir, ".system_generated", "logs");
+      fs.mkdirSync(compactLogs, { recursive: true });
+      const compactTranscript = path.join(compactLogs, "transcript.jsonl");
+      const lines = [];
+      for (let i = 0; i < 26; i += 1) {
+        lines.push(JSON.stringify({ type: "USER_INPUT" }));
+      }
+      lines.push(JSON.stringify({ type: "PLANNER_RESPONSE", input_tokens: 10000, cache_read_tokens: 250000 }));
+      fs.writeFileSync(compactTranscript, lines.join("\n") + "\n", "utf8");
+
+      const hitRed = await runNode(guardScript, [], {
+        stdin: JSON.stringify({ conversationId: "test-compact", artifactDirectoryPath: compactTmpDir, invocationNum: 0, initialNumSteps: 500 }),
+      });
+      assert.match(JSON.parse(hitRed.stdout).injectSteps[0].systemMessage.systemMessage, /\[SessionHealth:RED\]/);
+
+      fs.appendFileSync(compactTranscript, JSON.stringify({ type: "PLANNER_RESPONSE", input_tokens: 10000, cache_read_tokens: 30000 }) + "\n", "utf8");
+      const postCompact = await runNode(guardScript, [], {
+        stdin: JSON.stringify({ conversationId: "test-compact", artifactDirectoryPath: compactTmpDir, invocationNum: 0, initialNumSteps: 502 }),
+      });
+      assert.deepEqual(JSON.parse(postCompact.stdout), {}, "執行 /compact 後不應因滿 25 輪鎖死紅燈");
+
+      fs.appendFileSync(compactTranscript, [
+        JSON.stringify({ type: "USER_INPUT" }),
+        JSON.stringify({ type: "PLANNER_RESPONSE", input_tokens: 10000, cache_read_tokens: 40000 }),
+      ].join("\n") + "\n", "utf8");
+      const nextTurnAfterCompact = await runNode(guardScript, [], {
+        stdin: JSON.stringify({ conversationId: "test-compact", artifactDirectoryPath: compactTmpDir, invocationNum: 0, initialNumSteps: 510 }),
+      });
+      assert.deepEqual(JSON.parse(nextTurnAfterCompact.stdout), {}, "/compact 後下一輪應維持綠燈");
+      const savedState = JSON.parse(fs.readFileSync(path.join(compactTmpDir, "scratch", ".session_health_state.json"), "utf8"));
+      assert.equal(savedState.compactBaseTurns, 26);
+      assert.equal(savedState.compactBaseSteps, 502);
+    } finally {
+      fs.rmSync(compactTmpDir, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -483,4 +540,4 @@ async function testSessionHealthGuard() {
 
 await testSessionHandoff();
 await testSessionHealthGuard();
-process.stdout.write("PASS: test_session_handoff (9/9 checks passed)\n");
+process.stdout.write("PASS: test_session_handoff (11/11 checks passed)\n");

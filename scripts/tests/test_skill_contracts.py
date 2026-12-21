@@ -97,6 +97,40 @@ class SkillContractsTest(unittest.TestCase):
         self.assertTrue(any("找不到參考式連結定義 [unregistered]" in e for e in errors))
         self.assertTrue(any("無效相對連結 references/missing.md" in e for e in errors))
 
+    def test_generalized_cross_skill_inline_ref(self):
+        data = json.loads(self.manifest.read_text(encoding="utf-8"))
+        data["shared"].append("other-skill")
+        data["antigravityOnly"].append("agy-helper")
+        self.manifest.write_text(json.dumps(data), encoding="utf-8")
+        other = self.home.parent / "other-skill"
+        (other / "references").mkdir(parents=True)
+        (other / "SKILL.md").write_text("---\nname: other-skill\ndescription: Other\n---\n", encoding="utf-8")
+        (other / "references/guide.md").write_text("guide", encoding="utf-8")
+        agy = self.home.parent / "agy-helper"
+        (agy / "references").mkdir(parents=True)
+        (agy / "SKILL.md").write_text("---\nname: agy-helper\ndescription: Agy\n---\n", encoding="utf-8")
+        (agy / "references/only.md").write_text("only", encoding="utf-8")
+        with self.skill.open("a", encoding="utf-8") as stream:
+            stream.write("詳見 `other-skill` 的 `references/guide.md`\n")
+        self.assertFalse(self.errors())
+        with self.skill.open("a", encoding="utf-8") as stream:
+            stream.write("詳見 `agy-helper` 的 `references/only.md`\n")
+        self.assertTrue(any("未部署到 Codex" in e for e in self.errors()))
+
+    def test_ps1_bom_and_syntax(self):
+        scripts_dir = self.home / "scripts"
+        scripts_dir.mkdir()
+        ps1 = scripts_dir / "ok.ps1"
+        bom = b"\xef\xbb\xbf"
+        ps1.write_bytes(bom + "Write-Output 'ok'\n".encode("utf-8"))
+        self.assertFalse(self.errors())
+        ps1.write_bytes(bom + bom + "Write-Output 'double'\n".encode("utf-8"))
+        self.assertTrue(any("雙重 UTF-8 BOM" in e for e in self.errors()))
+        ps1.write_bytes("Write-Output 'nobom'\n".encode("utf-8"))
+        self.assertTrue(any("缺少 UTF-8 BOM" in e for e in self.errors()))
+        ps1.write_bytes(bom + "function Broken {\n".encode("utf-8"))
+        self.assertTrue(any("PowerShell 語法錯誤" in e for e in self.errors()))
+
 
 if __name__ == '__main__':
     unittest.main()

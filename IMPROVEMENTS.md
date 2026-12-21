@@ -9,7 +9,7 @@
 
 ## 近期已完成與保留限制索引
 
-- **2026-10-25｜`09_PaperSwitch` v4.6.0 已發布**：大圖左鍵拖曳、向量匯出加頁碼（補償旋轉與裁切）、功能圖示清晰化與發布交付完成。
+- **2026-12-13｜`09_PaperSwitch` v4.9.0 已發布**：三段式「縮小 PDF 容量」（預設無損向量合成，可選壓縮具透明遮罩保護與不越壓越大防呆）、PowerPoint 唯讀防誤關保護與 147/147 測試全數通過。
 - **2026-10-22｜健檢缺陷修復與批次發布**：`12`、`08`、`02`、`11`、`17`、`18`、`14` 已修訂並發布。待實機項目保留：`08` `file://`、原生 GUI 完整人工操作與手機 PWA 更新（證據：[本輪修訂與發布結果](docs/audit-release-20261022.md)）。
 - **2026-10-05～10-16｜環境修復、目錄整理與遠端同步**：完成 Python `.venv`/embedded 隔離、PowerShell 5.1 UTF-8 BOM 修正、README 校準與 `13_Project-Hub` 集中化；`09` Office 輸出遇本機 GoPatrol IGEF 加密限制（詳見 [IGEF 診斷](docs/new-build-acceptance/IGEF-DIAGNOSIS.md)）。其餘歷史證據見 `docs/python-environment-repair/RESULTS.md`、`docs/project-layout/RESULTS.md`、`docs/github-sync/2026-10-12.md`。
 - **2026-11-06｜工作區清理與封存**：`06_System-Optimizer-Tool`、`10_Smart-Photo-Organizer`、`20_Daily-Photo-Report-30Days` 已依授權停用或封存並移出本機與同步清冊。

@@ -104,7 +104,7 @@
       "target": "plugins/agy-cockpit",
       "enabled": true,
       "requiresAuth": false,
-      "notes": "無公開 Marketplace 來源之本地外掛，由本機匯出搬家包補充匯入"
+      "notes": "無公開 Marketplace 來源之本機外掛，由本機匯出搬家包補充匯入"
     },
     {
       "name": "swarm",

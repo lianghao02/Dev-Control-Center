@@ -61,10 +61,10 @@ function Write-OrderedTableAsJson {
 function Test-IsMachineSpecificPermissionEntry {
     param([Parameter(Mandatory = $true)][string]$Entry)
 
-    # 過濾包含任何 Windows 使用者個人目錄或固定磁碟個人路徑的權限規則
-    if ($Entry -match '(?i)^command\([A-Za-z]:\\Users\\') { return $true }
-    if ($Entry -match '(?i)^command\(/Users/[^/]+/') { return $true }
-    if ($Entry -match '(?i)^command\(/home/[^/]+/') { return $true }
+    # 過濾包含固定磁碟路徑（含 D:\、引號或參數內路徑）、UNC 路徑或個人家目錄的權限規則
+    if ($Entry -match '(?i)(?<![A-Za-z0-9])[A-Za-z]:[\\/]') { return $true }
+    if ($Entry -match '\\\\[^\\\s"'']+[\\/]') { return $true }
+    if ($Entry -match '(?i)(?:^|[\s"''(=:])/(?:Users|home)/[^/\s"'')]+/') { return $true }
     return $false
 }
 
@@ -88,7 +88,17 @@ function Get-SanitizedAgyConfig {
     }
 
     if ($source.Contains('sidecars') -and ($source['sidecars'] -is [System.Collections.IDictionary])) {
-        $clean['sidecars'] = Convert-PsObjectToOrderedTable $source['sidecars']
+        $cleanSidecars = [ordered]@{}
+        foreach ($scName in ($source['sidecars'].Keys | Sort-Object)) {
+            $scEntry = Convert-PsObjectToOrderedTable $source['sidecars'][$scName]
+            if ($scEntry -is [System.Collections.IDictionary] -and $scEntry.Contains('projectId')) {
+                $scEntry.Remove('projectId')
+            }
+            $cleanSidecars[$scName] = $scEntry
+        }
+        if ($cleanSidecars.Count -gt 0) {
+            $clean['sidecars'] = $cleanSidecars
+        }
     }
 
     if ($source.Contains('userSettings') -and ($source['userSettings'] -is [System.Collections.IDictionary])) {
@@ -161,15 +171,24 @@ function Merge-AgyConfig {
         }
     }
 
-    # 3. userSettings：套用可攜偏好設定，但保留目標電腦本身的 remoteControl* 與合併 allow 白名單
+    # 3. userSettings：套用可攜偏好設定，但保留目標電腦本身的 remoteControl*、既有安全開關與合併 allow 白名單
+    $securityPreserveKeys = @(
+        'enableTerminalSandbox',
+        'sandboxEnabledAtV2Migration',
+        'nonWorkspaceFileAccessPolicy',
+        'permissionPreset',
+        'autoExecutionPolicy',
+        'artifactReviewMode',
+        'browserJsExecutionPolicy'
+    )
     if ($template.Contains('userSettings')) {
         if (-not $merged.Contains('userSettings') -or -not ($merged['userSettings'] -is [System.Collections.IDictionary])) {
             $merged['userSettings'] = [ordered]@{}
         }
         foreach ($sKey in $template['userSettings'].Keys) {
-            if ($sKey -in @('remoteControlEnabled', 'remoteControlHostname')) {
+            if ($sKey -in @('remoteControlEnabled', 'remoteControlHostname') -or $sKey -in $securityPreserveKeys) {
                 if (-not $merged['userSettings'].Contains($sKey)) {
-                    $merged['userSettings'][$sKey] = $template['userSettings'][$sKey]
+                    $merged['userSettings'][$sKey] = Convert-PsObjectToOrderedTable $template['userSettings'][$sKey]
                 }
                 continue
             }

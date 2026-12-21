@@ -1,69 +1,45 @@
 ---
 name: lianghao-development
-description: LiangHao 跨 Agent 軟體工程與專案治理標準（Codex、Antigravity 共用）。在 LiangHao 個人開發專案進行檢查／審查／健檢（AUDIT）、評估定位或規劃產品方向（EVALUATE）、修 Bug／修好（FIX）、改善／優化（IMPROVE）、發布／打包／出版本（RELEASE）、交接／寫 HANDOFF（HANDOFF）時使用；提供各任務的流程、檢核清單與交接範本。
+description: LiangHao 跨 Agent 軟體工程、專案治理與發布標準（Codex、Antigravity 共用）。在 LiangHao 個人開發專案進行健康檢查（AUDIT）、定位評估與引導式產品探索（EVALUATE）、大型跨模組實作規劃（IMPLEMENTATION_PLAN）、修 Bug（FIX）、架構或體驗改善（IMPROVE）、提交／推送／建 PR 前交付檢查、撰寫 Release Note 與更新 CHANGELOG、打包發布（RELEASE）或跨 Agent 交接（HANDOFF）時使用。
 ---
 
 # 🛡️ LiangHao Development Standard Skill (v1.0.0)
 
-本技能為 LiangHao 個人開發生態系之工程實踐與專案治理參考，由 **Dev-Control-Center** 作為 Canonical Source 統一維護。
+本技能為 LiangHao 個人開發生態系之工程治理與交付標準，由 `00_Dev-Control-Center/configs/skills/lianghao-development/` 作為唯一 Canonical Source 維護。
 
-## 1. 核心原則與邊界
+## 1. 核心原則與安全邊界
 
-1. **環境可攜性（Zero Hard-coded Paths）**：
-   - 嚴禁硬編碼本機固定磁碟或使用者目錄。
-   - 所有路徑解析遵循動態解析順序：環境變數 `LIANGHAO_SKILL_HOME` ➜ `%USERPROFILE%\\.lianghao\\config.json` ➜ 鄰近目錄探索。
-2. **單一治理真理源（Single Source of Truth）**：
-   - `Dev-Control-Center/configs/skills/lianghao-development/` 為唯一 Canonical Source。
-   - 各 Repository 僅保留專案專屬限制與最小引用，不複製完整 Skill。
-3. **安全操作防線**：
-   - 未獲使用者授權，不得 Force Push、`reset --hard` 或抹除未提交修改。
-   - AUDIT 與引導式需求探索／產品決策（EVALUATE 探索模式）任務預設僅唯讀分析，不得變更程式碼或檔案。
+1. **環境可攜性（Zero Hard-coded Paths）**：嚴禁硬編碼固定磁碟或個人目錄；路徑解析依序走 `LIANGHAO_SKILL_HOME` ➜ `%USERPROFILE%\.lianghao\config.json` ➜ 鄰近目錄探索。
+2. **單一真理來源**：本目錄為唯一維護源；各專案 `AGENTS.md` 僅保留專案專屬邊界與驗證指令，不複製全域憲法或整份 Skill。
+3. **安全底線**：未經當次明確同意，嚴禁 `git commit`、`git push`、Force Push、`reset --hard` 或抹除未提交修改；`AUDIT` 與產品探索模式預設唯讀，不改動 Repository。
+4. **跨 Skill 協作指路**：
+   - 新啟動純 Web／PWA、免安裝打包、SW 快取、`file://`、Office COM、PyAV 或遇跨專案常見踩坑前，先按需對照 `lianghao-playbook` 複用既有解法與防雷清單。
+   - 涉及全新 UI、整體視覺改版或遊戲風格工具介面時，交由 `product-design`（特別是 [風格選型與遊戲風 UI](../product-design/references/style-and-game-ui.md)）處理。
+   - 網頁互動實測交由 `webapp-testing`；Windows 桌面 UX 與 Win10／11 雙系統驗收交由 `windows-tool-ux`。
 
-## 2. 六大任務型態與四類任務分流
+## 2. 六大任務型態與檔案導覽
 
-| 任務型態 | 分類 | 目標與行為限制 | 成果產出 | 參考 Workflow |
-|:---|:---|:---|:---|:---|
-| **AUDIT** | A. 檢查任務 | **唯讀健康檢查**。掃描 Git 狀態、測試涵蓋、敏感資料與相依套件風險。 | 專案健康評估表、風險清單 | `workflows/audit-project.md` |
-| **EVALUATE** | D. 需求探索／產品決策 | **專案定位、引導式需求探索與產品決策**。評估功能清晰度、現場痛點與開源參照，或透過動態問卷引導探索，產出處置決策或產品方向決策摘要（預設唯讀）。 | `project-scorecard.md` 或產品方向決策摘要 | `workflows/evaluate-project.md` |
-| **FIX** | B. 修正／改善任務 | **精準 Bug 修復**。先重現問題、最小必要修改與真實驗證，不發散重構無關模組。 | 修復程式碼、回歸測試證據 | `workflows/fix-project.md` |
-| **IMPROVE** | B. 修正／改善任務 | **架構或體驗優化**。依明確需求改善效能或體驗，保留可驗證的前後證據。 | 優化程式碼、基準比對資料 | `workflows/improve-project.md` |
-| **RELEASE** | C. 發布／結案任務 | **版本發布與交付**。執行 Release Gate、更新變更紀錄與建立發布報告。 | `release-report.md`、發行檔 | `workflows/release-project.md` |
-| **HANDOFF** | C. 發布／結案任務 | **跨 Agent 標準交接**。記錄工作斷點、驗證證據與後續建議。 | `HANDOFF.md` | `workflows/handoff-project.md` |
+| 任務型態 | 分類 | 目標與邊界 | 對應參考文件 |
+|:---|:---|:---|:---|
+| **AUDIT** | A. 唯讀檢查 | 檢視 Git、測試、文件漂移與機敏資料（零修改） | [日常任務與交付前檢查](references/task-workflows.md) |
+| **FIX / IMPROVE** | B. 修正／改善 | 重現定位、最小修改、數據驗證與提交前檢核 | [日常任務與交付前檢查](references/task-workflows.md) |
+| **EVALUATE / PLAN** | D. 探索與規劃 | 專案評估卡、開源參照、引導探索或跨階段實作計畫 | [產品探索與實作規劃](references/product-discovery-and-planning.md) |
+| **RELEASE** | C. 發布交付 | 版本一致性、發布把關清單、Release Note、`CHANGELOG.md` 與舊版淨空 | [發布把關與變更日誌](references/release-and-changelog.md) |
+| **HANDOFF** | C. 跨 Agent 交接 | 更新單一 `HANDOFF.md`（必要時切換新對話） | [日常任務與交付前檢查](references/task-workflows.md)＋[交接範本](templates/handoff.md) |
 
-## 3. 開源軟體參照與專案處置矩陣
+## 3. 跨 Agent 交接必備五項元資料
 
-執行 EVALUATE 任務時，外部開源專案分為三類：
-
-- **Direct Competitor**：功能與目標使用者高度重疊，評估本專案是否有必要差異化。
-- **Partial Reference**：僅參考特定模組、演算法或操作流程。
-- **Technical Reference**：僅作為函式庫、驅動或協定規格參考。
-
-評估後應選擇一個明確處置：**Build**、**Build + Reference**、**Adopt + Extend**、**Adopt**、**Freeze** 或 **Archive**（既有專案探索時亦應判斷：**維持現況**、**局部改善**、**功能擴充**、**重大改版** 或 **暫不決定**）。
-
-## 4. 跨 Agent 交接標準
-
-跨 Agent 交接不得以本機絕對路徑作為主要識別。交接檔以以下五項元資料鎖定工作情境：
+交接不以本機絕對路徑為主要識別，統一以五項元資料鎖定情境（完整格式見 [templates/handoff.md](templates/handoff.md) 與 [examples/sample-handoff.md](examples/sample-handoff.md)）：
 
 1. **Repository Full Name**（例如 `lianghao02/PaperSwitch`）
-2. **Branch**（例如 `main` 或 `codex/dev`）
-3. **Commit SHA**（例如 `a687db`）
-4. **Skill Version**（例如 `1.0.0`）
-5. **Task Type**（AUDIT / EVALUATE / FIX / IMPROVE / RELEASE / HANDOFF）
+2. **Branch**（例如 `main`）
+3. **Commit SHA**（例如 `a687db` 或「未提交」）
+4. **Skill Version**（例如 `v1.0.0`）
+5. **Task Type**（`AUDIT` / `EVALUATE` / `FIX` / `IMPROVE` / `RELEASE` / `HANDOFF`）
 
-詳細欄位請參閱 `templates/handoff.md` 與 `workflows/handoff-project.md`。
+## 4. 按需選讀清單
 
-## 5. 目錄導覽與資源指引
-
-- **規範文件（`references/`）**：
-  - `project-governance.md`：專案治理與文件權威劃分。
-  - `agent-execution.md`：Agent 執行邊界與停止條件；第 3 節為 UI／UX 自主風格探索、開源參考與驗證原則，第 4 節為遊戲風格工具 UI 設計與選型規範，第 5 節為任務分類。
-  - `release-policy.md`：發布標準、語意化版本與驗收規範。
-  - `project-product-assessment.md`：產品評估、痛點分析與開源參照決策；第 4 節為依需求選用技術設計參考，第 5 節為 Agent 引導式需求探索與產品決策規範。
-  - `windows-development.md`：Windows 開發、動態路徑、編碼防禦與薄 BAT 原則。
-  - `python-environments.md`：Python 環境盤點、`.venv` 與 embedded 隔離及啟動器修復規範。
-  - `data-safety.md`：機敏資料與不可逆操作防護。
-- **標準工作流程（`workflows/`）**：`audit-project.md`、`evaluate-project.md`、`fix-project.md`、`improve-project.md`、`release-project.md`、`handoff-project.md`。
-- **範本庫（`templates/`）**：`agent-task.md`、`handoff.md`、`project-scorecard.md`、`release-report.md`。
-- **檢核清單（`checklists/`）**：`baseline.md`、`post-change.md`、`release-gate.md`、`sensitive-data.md`。
-
-按需選讀提示：Python 環境修復讀 `references/python-environments.md`；方向未定之產品探索讀 `references/project-product-assessment.md` 第 5 節；新 UI／改版／遊戲風格工具 UI 讀 `references/agent-execution.md` 第 3、4 節。
+- [references/task-workflows.md](references/task-workflows.md)：文件權威劃分、三色分級與停止條件、AUDIT／FIX／IMPROVE／HANDOFF 步驟、交付前檢查（提交／推送／PR）與任務指派簡式。
+- [references/product-discovery-and-planning.md](references/product-discovery-and-planning.md)：七大維度專案評估卡、開源三級參照、六大處置出口、動態問卷產品探索（11 項決策摘要）與跨階段 `IMPLEMENTATION_PLAN.md` 規劃規範。
+- [references/release-and-changelog.md](references/release-and-changelog.md)：語意化版本、發布把關清單、版本一致性檢查、單一最新版淨空原則、Release Note 寫作與 `CHANGELOG.md` 格式、發布報告範本。
+- [references/env-and-safety.md](references/env-and-safety.md)：Windows 動態路徑／薄 BAT／編碼防衛、Python `.venv` 與 embedded 隔離修復、機敏資料與公務案件隔離紅線。

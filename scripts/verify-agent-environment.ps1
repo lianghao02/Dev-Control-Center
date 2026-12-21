@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [switch]$Detailed,
+    [switch]$SkipMcpConfig,
     [switch]$SkipHooksConfig
 )
 
@@ -33,6 +34,7 @@ $report = [ordered]@{
     CanonicalFilesPass = $false
     AntigravityReferencePass = $false
     CodexReferencePass = $false
+    NodePass = $false
     AutomaticSkillDeployment = 'NOT VERIFIED'
     DeploymentTargetsChecked = 0
     CheckDetails = @()
@@ -62,27 +64,11 @@ if ($report.ResolverPass) {
     $requiredFiles = @(
         'VERSION',
         'SKILL.md',
-        'references\project-governance.md',
-        'references\agent-execution.md',
-        'references\release-policy.md',
-        'references\project-product-assessment.md',
-        'references\windows-development.md',
-        'references\python-environments.md',
-        'references\data-safety.md',
-        'workflows\audit-project.md',
-        'workflows\evaluate-project.md',
-        'workflows\fix-project.md',
-        'workflows\improve-project.md',
-        'workflows\release-project.md',
-        'workflows\handoff-project.md',
-        'templates\agent-task.md',
+        'references\task-workflows.md',
+        'references\product-discovery-and-planning.md',
+        'references\release-and-changelog.md',
+        'references\env-and-safety.md',
         'templates\handoff.md',
-        'templates\project-scorecard.md',
-        'templates\release-report.md',
-        'checklists\baseline.md',
-        'checklists\post-change.md',
-        'checklists\release-gate.md',
-        'checklists\sensitive-data.md',
         'examples\sample-handoff.md'
     )
 
@@ -119,6 +105,8 @@ $canonicalAgentsHash = if (Test-Path -LiteralPath $canonicalAgents -PathType Lea
 
 if ($report.ResolverPass) {
     $agyAgents = Join-Path $env:USERPROFILE '.gemini\config\AGENTS.md'
+    $agyMcp = Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json'
+    $canonicalMcp = Join-Path $homeRepoRoot 'configs\mcp_config.json'
     $agyHooks = Join-Path $env:USERPROFILE '.gemini\config\hooks.json'
     $canonicalHooks = Join-Path $homeRepoRoot 'configs\hooks.json'
     $agyIssues = @()
@@ -129,6 +117,23 @@ if ($report.ResolverPass) {
         $agyIssues += "缺少部署檔：$agyAgents"
     } elseif ((Get-TreeHash $agyAgents) -ne $canonicalAgentsHash) {
         $agyIssues += "內容與中央來源不一致：$agyAgents"
+    }
+
+    if (-not $SkipMcpConfig) {
+        if (-not (Test-Path -LiteralPath $canonicalMcp -PathType Leaf)) {
+            $agyIssues += "中央來源缺少 configs\mcp_config.json"
+        } else {
+            $resolvedHomeRepo = $normalizedHomeRepo.Replace('\', '/')
+            $expectedMcpText = (Get-Content -LiteralPath $canonicalMcp -Raw -Encoding UTF8).Replace('__HOME_REPO__', $resolvedHomeRepo)
+            $expectedMcpStream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($expectedMcpText))
+            try { $expectedMcpHash = (Get-FileHash -InputStream $expectedMcpStream -Algorithm SHA256).Hash }
+            finally { $expectedMcpStream.Dispose() }
+            if (-not (Test-Path -LiteralPath $agyMcp -PathType Leaf)) {
+                $agyIssues += "缺少部署檔：$agyMcp"
+            } elseif ((Get-FileHash -LiteralPath $agyMcp -Algorithm SHA256).Hash -ne $expectedMcpHash) {
+                $agyIssues += "內容與中央來源不一致：$agyMcp"
+            }
+        }
     }
 
     if (-not $SkipHooksConfig) {
@@ -150,8 +155,10 @@ if ($report.ResolverPass) {
 
     if ($agyIssues.Count -eq 0) {
         $report.AntigravityReferencePass = $true
-        $hooksLabel = if ($SkipHooksConfig) { '（已略過 hooks.json 檢核）' } else { '與 hooks.json ' }
-        $report.CheckDetails += "[PASS] Antigravity 全域憲法${hooksLabel}已與中央來源一致"
+        $checkedItems = @('全域憲法')
+        if (-not $SkipMcpConfig) { $checkedItems += 'mcp_config.json' }
+        if (-not $SkipHooksConfig) { $checkedItems += 'hooks.json' }
+        $report.CheckDetails += "[PASS] Antigravity $($checkedItems -join '、') 已與中央來源一致"
         Write-Host $report.CheckDetails[-1] -ForegroundColor Green
     } else {
         $report.CheckDetails += "[FAIL] Antigravity 全域設定檢核未通過：$($agyIssues -join '；')"
@@ -179,6 +186,30 @@ if ($report.ResolverPass) {
         $report.CheckDetails += "[FAIL] Codex 全域設定檢核未通過：$($codexIssues -join '；')"
         Write-Host $report.CheckDetails[-1] -ForegroundColor Red
     }
+}
+
+# 3b. 驗證 Node.js 執行環境（session-health-guard Hook 相依）
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($nodeCmd) {
+    try {
+        $nodeOut = @(& $nodeCmd.Source --version 2>$null)
+        $nodeExit = $LASTEXITCODE
+        $nodeVer = if ($nodeOut.Count -gt 0) { [string]$nodeOut[0] } else { '' }
+        if ($nodeExit -eq 0 -and -not [string]::IsNullOrWhiteSpace($nodeVer)) {
+            $report.NodePass = $true
+            $report.CheckDetails += "[PASS] Node.js 可用 ($($nodeVer.Trim()))"
+            Write-Host $report.CheckDetails[-1] -ForegroundColor Green
+        } else {
+            $report.CheckDetails += "[FAIL] node --version 執行失敗（結束碼：$nodeExit）"
+            Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+        }
+    } catch {
+        $report.CheckDetails += "[FAIL] Node.js 執行異常：$($_.Exception.Message)"
+        Write-Host $report.CheckDetails[-1] -ForegroundColor Red
+    }
+} else {
+    $report.CheckDetails += "[FAIL] 找不到 node 執行檔（session-health-guard Hook 無法執行）"
+    Write-Host $report.CheckDetails[-1] -ForegroundColor Red
 }
 
 # 4. 依部署分流清單逐一比對受管 Skill 的整個目錄。
@@ -242,7 +273,7 @@ if ($report.AutomaticSkillDeployment -eq 'PASS') {
     Write-Host $report.CheckDetails[-1] -ForegroundColor Green
 }
 
-$allPass = $report.ResolverPass -and $report.CanonicalFilesPass -and $report.AntigravityReferencePass -and $report.CodexReferencePass -and ($report.AutomaticSkillDeployment -eq 'PASS')
+$allPass = $report.ResolverPass -and $report.CanonicalFilesPass -and $report.AntigravityReferencePass -and $report.CodexReferencePass -and $report.NodePass -and ($report.AutomaticSkillDeployment -eq 'PASS')
 
 Write-Host "-----------------------------------------------------------------" -ForegroundColor Cyan
 Write-Host "驗證總結：$(if ($allPass) { '全數通過 (ALL PASS)' } else { '未完全通過' })" -ForegroundColor $(if ($allPass) { 'Green' } else { 'Red' })

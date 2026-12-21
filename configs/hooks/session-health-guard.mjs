@@ -115,6 +115,7 @@ function measureTranscriptIncremental(filePath, prevState) {
           contextTokens: acc.contextTokens,
           nextByteOffset: position,
           tailHex: readTailHex(fd, position),
+          wasReset: !canResume && Number(prevState?.lastByteOffset || 0) > 0,
         };
       }
 
@@ -157,6 +158,7 @@ function measureTranscriptIncremental(filePath, prevState) {
           tailHex,
           committedTurns: acc.turns,
           committedContextTokens: acc.contextTokens,
+          wasReset: !canResume && Number(prevState?.lastByteOffset || 0) > 0,
         };
       }
 
@@ -167,6 +169,7 @@ function measureTranscriptIncremental(filePath, prevState) {
         tailHex,
         committedTurns: acc.turns,
         committedContextTokens: acc.contextTokens,
+        wasReset: !canResume && Number(prevState?.lastByteOffset || 0) > 0,
       };
     } finally {
       fs.closeSync(fd);
@@ -265,27 +268,63 @@ function main() {
     cachedContextTokens: measured.committedContextTokens ?? measured.contextTokens,
   };
 
-  const level = evaluateLevel(turns, contextTokens, steps);
-
-  if (level === "green") {
-    saveState(stateFile, cacheFields);
-    process.stdout.write("{}\n");
-    return;
+  let compactBaseTurns = measured.wasReset ? 0 : Number(prev.compactBaseTurns || 0);
+  let compactBaseSteps = measured.wasReset ? 0 : Number(prev.compactBaseSteps || 0);
+  if (turns < compactBaseTurns || steps < compactBaseSteps) {
+    compactBaseTurns = 0;
+    compactBaseSteps = 0;
   }
 
-  // 若使用者執行 /compact 讓 Token 大幅回落（小於前次通知基準的一半），自動下修重提醒基準避免漏報
+  // 若使用者執行 /compact 讓 Token 大幅回落（小於前次基準的一半），同步重算輪數／步數／Token 基準避免鎖死紅燈
+  const prevRefTokens = Math.max(Number(prev.lastNotifiedTokens || 0), Number(prev.lastSeenContextTokens || 0));
+  const compactDetected =
+    !measured.wasReset &&
+    (prev.lastLevel === "red" || prev.lastLevel === "yellow") &&
+    contextTokens > 0 &&
+    prevRefTokens > 0 &&
+    contextTokens < prevRefTokens * 0.5;
+
   let baseNotifiedTokens = Number(prev.lastNotifiedTokens || 0);
-  if (prev.lastLevel === "red" && contextTokens > 0 && baseNotifiedTokens > 0 && contextTokens < baseNotifiedTokens * 0.5) {
+  let baseNotifiedTurns = Number(prev.lastNotifiedTurns || 0);
+  let baseNotifiedSteps = Number(prev.lastNotifiedSteps || 0);
+  if (compactDetected) {
+    compactBaseTurns = turns;
+    compactBaseSteps = steps;
     baseNotifiedTokens = contextTokens;
+    baseNotifiedTurns = turns;
+    baseNotifiedSteps = steps;
+  }
+
+  const effectiveTurns = Math.max(0, turns - compactBaseTurns);
+  const effectiveSteps = Math.max(0, steps - compactBaseSteps);
+  const level = evaluateLevel(effectiveTurns, contextTokens, effectiveSteps);
+  const lastSeenContextTokens = contextTokens > 0 ? contextTokens : Number(prev.lastSeenContextTokens || 0);
+  const baseState = {
+    ...cacheFields,
+    compactBaseTurns,
+    compactBaseSteps,
+    lastSeenContextTokens,
+  };
+
+  if (level === "green") {
+    saveState(stateFile, {
+      ...baseState,
+      lastLevel: "green",
+      lastNotifiedTurns: 0,
+      lastNotifiedTokens: 0,
+      lastNotifiedSteps: 0,
+    });
+    process.stdout.write("{}\n");
+    return;
   }
 
   let shouldNotify = false;
   if (level === "yellow") {
     shouldNotify = prev.lastLevel !== "yellow" && prev.lastLevel !== "red";
   } else if (level === "red") {
-    const deltaTurns = turns - Number(prev.lastNotifiedTurns || 0);
+    const deltaTurns = turns - baseNotifiedTurns;
     const deltaTokens = contextTokens - baseNotifiedTokens;
-    const deltaSteps = steps - Number(prev.lastNotifiedSteps || 0);
+    const deltaSteps = steps - baseNotifiedSteps;
     shouldNotify =
       prev.lastLevel !== "red" ||
       deltaTurns >= CONFIG.reRemindDeltaTurns ||
@@ -296,15 +335,18 @@ function main() {
   if (!shouldNotify) {
     saveState(stateFile, {
       ...prev,
-      ...cacheFields,
+      ...baseState,
+      lastLevel: compactDetected ? level : prev.lastLevel,
+      lastNotifiedTurns: baseNotifiedTurns,
       lastNotifiedTokens: baseNotifiedTokens,
+      lastNotifiedSteps: baseNotifiedSteps,
     });
     process.stdout.write("{}\n");
     return;
   }
 
   saveState(stateFile, {
-    ...cacheFields,
+    ...baseState,
     lastLevel: level,
     lastNotifiedTurns: turns,
     lastNotifiedTokens: contextTokens,

@@ -143,13 +143,16 @@ try {
     $previewReadOnly = @(Get-ChildItem -LiteralPath $tempProfile -Force).Count -eq 0
     & $syncScript -Execute -SkipMcpConfig | Out-Null
 
-    $verifyRes = & $verifyScript -Detailed
+    $verifyRes = & $verifyScript -Detailed -SkipMcpConfig
     $manifest = Get-Content -LiteralPath (Join-Path $homeRepo 'configs\skills-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $expectedTargets = 2 * @($manifest.shared).Count + @($manifest.codexOnly).Count + @($manifest.antigravityOnly).Count
     $t6Pass = ($previewReadOnly -and $verifyRes.ResolverPass -and $verifyRes.CanonicalFilesPass -and
-        $verifyRes.AntigravityReferencePass -and $verifyRes.CodexReferencePass -and
+        $verifyRes.AntigravityReferencePass -and $verifyRes.CodexReferencePass -and $verifyRes.NodePass -and
         $verifyRes.AutomaticSkillDeployment -eq 'PASS' -and $verifyRes.DeploymentTargetsChecked -eq $expectedTargets)
     Report-Check "6. 全環境驗收驗證腳本測試" $t6Pass "預覽唯讀，完整比對 $expectedTargets 個部署目標"
+
+    $mcpMissing = & $verifyScript -Detailed
+    $mcpCheckPass = (-not $mcpMissing.AntigravityReferencePass) -and (($mcpMissing.CheckDetails -join "`n") -match 'mcp_config\.json')
 
     $agyOnly = Join-Path $tempProfile '.gemini\config\skills\skill-creator\SKILL.md'
     $codexOnly = Join-Path $tempProfile '.agents\skills\skill-creator'
@@ -160,8 +163,8 @@ try {
     $staleReference = Join-Path $tempProfile '.gemini\config\skills\product-design\references\ui-review.md'
     Remove-Item -LiteralPath $removedEntry
     Add-Content -LiteralPath $staleReference -Value 'isolated stale content' -Encoding UTF8
-    $broken = & $verifyScript -Detailed
-    $t8Pass = ($routesCorrect -and $broken.AutomaticSkillDeployment -eq 'FAIL' -and
+    $broken = & $verifyScript -Detailed -SkipMcpConfig
+    $t8Pass = ($routesCorrect -and $mcpCheckPass -and $broken.AutomaticSkillDeployment -eq 'FAIL' -and
         ($broken.CheckDetails -match 'Codex / product-design.*缺少 SKILL.md') -and
         ($broken.CheckDetails -match 'Antigravity / product-design.*內容與中央來源不同'))
 } finally {
