@@ -1,6 +1,6 @@
 ---
 name: lianghao-playbook
-description: LiangHao 跨 21 個專案提煉之個人實戰解法庫與設計手冊（Codex、Antigravity 共用）。在啟動新專案、實作純 Web／PWA、file:// 雙擊離線開啟、Service Worker 快取隔離、Windows 免安裝打包（WPF／python_embed／PyInstaller）、Office COM、PDF 壓縮、PyAV 影音、Colab 批次封存、套用暖紙手帳／2D 文具工坊視覺家族、對照既有標竿專案或避開歷史踩雷反模式時使用；不取代全域 AGENTS.md 或 lianghao-development 之治理流程。
+description: LiangHao 跨 21 個專案提煉之個人實戰解法庫與設計手冊（Codex、Antigravity 共用）。在啟動新專案、實作純 Web／PWA、file:// 雙擊離線開啟、Service Worker 快取隔離、Windows 免安裝打包（WPF／python_embed／PyInstaller）、Office COM、PDF 壓縮、PyAV 影音、Colab 批次封存、建置輕量診斷日誌與錯誤追蹤機制、套用暖紙手帳／2D 文具工坊視覺家族、對照既有標竿專案或避開歷史踩雷反模式時使用；不取代全域 AGENTS.md 或 lianghao-development 之治理流程。
 ---
 
 # LiangHao 個人實戰開發手冊（Playbook）
@@ -30,6 +30,7 @@ description: LiangHao 跨 21 個專案提煉之個人實戰解法庫與設計手
 | 處理 `file://`、PWA／SW 快取、前端報表、地圖、Firebase 或公務網站自動化 | [Web 與公務自動化解法庫](references/solutions-web-and-office.md) | 純前端離線、OpenXML、Leaflet、雲端同步、Bookmarklet 與 LLM 填答 |
 | 處理 WPF、Office COM、PDF 壓縮、防毒鎖檔、PyAV、Colab 或 HTML5 遊戲引擎 | [桌面、Python 與遊戲解法庫](references/solutions-desktop-python-game.md) | Win32／COM、三態搬移、PyAV 四路徑、多封存配對、零 DOM 遊戲引擎 |
 | 規劃新功能或修訂後，確認資料、操作或發行行為未回歸 | [設計原則與回歸檢核](references/design-and-regression-checklist.md) | 8 大改動類型回歸驗收表與交接檢核貼片 |
+| 建置專案錯誤攔截、診斷出口、輪替日誌或減少截圖猜錯 | [輕量診斷黑盒子與日誌規範](references/diagnostics-and-logging.md) | Web／Python／C# 診斷摘要格式、全域攔截、脫敏紅線與 `[DBG-TMP]` 紀律 |
 | 規劃架構、重構、設計介面或審查前，快速掃描不能再踩的地雷 | [歷史反模式與踩雷禁區](references/anti-patterns.md) | 五大領域真實踩坑案例與正確替代方案 |
 
 ## 3. 與其他共用 Skill 的協作邊界
