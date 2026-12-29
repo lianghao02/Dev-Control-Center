@@ -30,21 +30,57 @@ function Get-StateColor([string]$State) {
     }
 }
 
+function Pad-ColText([string]$Text, [int]$TargetWidth) {
+    $w = 0
+    for ($i = 0; $i -lt $Text.Length; $i++) {
+        $c = [int][char]$Text[$i]
+        if (
+            ($c -ge 0x1100 -and $c -le 0x115F) -or
+            ($c -ge 0x2E80 -and $c -le 0x303E) -or
+            ($c -ge 0x3040 -and $c -le 0xA4CF) -or
+            ($c -ge 0xAC00 -and $c -le 0xD7A3) -or
+            ($c -ge 0xF900 -and $c -le 0xFAFF) -or
+            ($c -ge 0xFE10 -and $c -le 0xFE6F) -or
+            ($c -ge 0xFF00 -and $c -le 0xFF60) -or
+            ($c -ge 0xFFE0 -and $c -le 0xFFE6)
+        ) { $w += 2 } else { $w += 1 }
+    }
+    if ($w -ge $TargetWidth) { return $Text }
+    return $Text + (' ' * ($TargetWidth - $w))
+}
+
+function Get-StateLabel([string]$State) {
+    switch ($State) {
+        'Clean' { '已同步' }
+        'Synced' { '已同步' }
+        'Modified' { '有未存檔修改' }
+        'Ahead' { '待上傳' }
+        'Behind' { '待拉取新版' }
+        'Diverged' { '版本分歧' }
+        'Conflict' { '合併衝突' }
+        'Missing' { '尚未下載' }
+        'Unknown' { '無法確認' }
+        default { '異常' }
+    }
+}
+
 function Write-ProjectState([object]$Status) {
     $symbol = switch ($Status.State) {
-        'Clean' { '✓' }; 'Synced' { '✓' }; 'Ahead' { '↑' }; 'Behind' { '↓' }; 'Modified' { '⚠' }
-        'Diverged' { '↕' }; 'Conflict' { '⚡' }; 'Missing' { '?' }; 'Unknown' { '◌' }; default { '✕' }
+        'Clean' { '✓' }; 'Synced' { '✓' }; 'Ahead' { '↑' }; 'Behind' { '↓' }; 'Modified' { '!' }
+        'Diverged' { '↕' }; 'Conflict' { '✕' }; 'Missing' { '?' }; 'Unknown' { '○' }; default { '✕' }
     }
     $ver = if ($Status.Version) { "[{0}]" -f $Status.Version } else { '' }
-    Write-Host ("{0,-38} {1,-10} {2} {3}" -f $Status.Name, $ver, $symbol, $Status.Detail) -ForegroundColor (Get-StateColor $Status.State)
+    $nameCol = Pad-ColText $Status.Name 38
+    $verCol = Pad-ColText $ver 11
+    Write-Host ("  {0}  {1}  {2} {3}" -f $nameCol, $verCol, $symbol, $Status.Detail) -ForegroundColor (Get-StateColor $Status.State)
 }
 
 function Get-WorkspaceStatus([switch]$QuickScan) {
-    $scanDesc = if ($QuickScan) { '快速本機掃描 (不連線遠端)' } else { '完整遠端狀態掃描 (含 fetch)' }
-    Write-Host '=================================================================' -ForegroundColor Cyan
-    Write-Host "🔍 【專案狀態掃描】$scanDesc" -ForegroundColor Yellow
-    Write-Host "📁 【工作目錄】$devRoot" -ForegroundColor Gray
-    Write-Host '-----------------------------------------------------------------' -ForegroundColor Cyan
+    $scanDesc = if ($QuickScan) { '快速本機掃描（只看不連線）' } else { '完整遠端對齊掃描（含抓取最新進度）' }
+    Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
+    Write-Host "  專案狀態掃描 · $scanDesc" -ForegroundColor Cyan
+    Write-Host "  工作目錄：$devRoot" -ForegroundColor DarkGray
+    Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
     $results = New-Object 'System.Collections.Generic.List[object]'
     # 快速掃描只讀取各 Repository 的本機狀態；在 PowerShell 7 可安全限制為 4 條平行工作，
     # Windows PowerShell 5.1 則維持序列流程，確保全新 Windows 電腦可直接使用。
@@ -104,10 +140,10 @@ function Get-WorkspaceStatus([switch]$QuickScan) {
         Write-ProjectState $status
         }
     }
-    Write-Host '-----------------------------------------------------------------' -ForegroundColor Cyan
-    $summary = $results | Group-Object State | ForEach-Object { "{0}: {1}" -f $_.Name, $_.Count }
-    Write-Host ("📊 【狀態摘要】{0}" -f ($summary -join ' | ')) -ForegroundColor White
-    Write-Host '=================================================================' -ForegroundColor Cyan
+    Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
+    $summary = $results | Group-Object State | ForEach-Object { "{0}：{1}" -f (Get-StateLabel $_.Name), $_.Count }
+    Write-Host ("  狀態摘要 · {0}" -f ($summary -join '  ｜  ')) -ForegroundColor White
+    Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
     return $results.ToArray()
 }
 
