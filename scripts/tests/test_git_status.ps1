@@ -101,6 +101,19 @@ try {
     # 6. 驗證 Missing
     Assert-RepositoryState -Name 'Missing' -Path (Join-Path $testRoot 'missing') -Expected 'Missing'
 
+    # 7. 驗證未列管 Git 資料夾偵測
+    $unmanagedRepo = Join-Path $testRoot 'unmanaged_repo'
+    $plainFolder = Join-Path $testRoot 'plain_folder'
+    $hiddenRepo = Join-Path $testRoot '.hidden_repo'
+    New-TestClone -Remote $remote -Destination $unmanagedRepo
+    New-Item -ItemType Directory -Path $plainFolder | Out-Null
+    New-TestClone -Remote $remote -Destination $hiddenRepo
+    $detectedUnmanaged = @(Get-UnmanagedGitRepositories -DevelopmentRoot $testRoot -ManagedFolders @('seed', 'candidate', 'behind'))
+    if ($detectedUnmanaged.Count -ne 1 -or $detectedUnmanaged[0] -ne 'unmanaged_repo') {
+        throw "未列管資料夾偵測失敗：預期 @('unmanaged_repo')，實際 $($detectedUnmanaged -join ', ')"
+    }
+    Write-Output '[通過] Unmanaged : 正確偵測未列入清冊的 Git 資料夾並忽略一般資料夾與隱藏目錄'
+
     Write-Output 'Git 狀態分類測試全部通過。'
 } finally {
     if (Test-Path -LiteralPath $testRoot) {

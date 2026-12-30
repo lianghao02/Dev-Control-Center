@@ -21,6 +21,7 @@
     { "folder": "19_DesktopFramesPlus", "repository": "DesktopFramesPlus" },
     { "folder": "21_LPR-Track-Analyzer", "repository": "LPR-Track-Analyzer" },
     { "folder": "22_kid-stock-monopoly", "repository": "kid-stock-monopoly" },
-    { "folder": "23_Local-Keep-Notes", "repository": "Local-Keep-Notes" }
+    { "folder": "23_Local-Keep-Notes", "repository": "Local-Keep-Notes" },
+    { "folder": "24_Gongwen-Autofill-Extension", "repository": "Gongwen-Autofill-Extension" }
   ]
 }
