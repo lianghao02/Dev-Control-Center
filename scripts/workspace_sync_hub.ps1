@@ -75,7 +75,19 @@ function Write-ProjectState([object]$Status) {
     Write-Host ("  {0}  {1}  {2} {3}" -f $nameCol, $verCol, $symbol, $Status.Detail) -ForegroundColor (Get-StateColor $Status.State)
 }
 
-function Get-WorkspaceStatus([switch]$QuickScan) {
+function Write-UnmanagedRepositoriesHint {
+    $managedFolders = @($repositories | ForEach-Object { [string]$_.folder })
+    $unmanaged = @(Get-UnmanagedGitRepositories -DevelopmentRoot $devRoot -ManagedFolders $managedFolders)
+    if ($unmanaged.Count -eq 0) { return }
+    Write-Host ''
+    Write-Host ("⚠️  偵測到 {0} 個未列入 development-repositories.json 的 Git 資料夾（本次未同步）：" -f $unmanaged.Count) -ForegroundColor Yellow
+    foreach ($folderName in $unmanaged) {
+        Write-Host "    - $folderName" -ForegroundColor Yellow
+    }
+    Write-Host '   若需納入一鍵同步，請將該專案加入 00_Dev-Control-Center\development-repositories.json。' -ForegroundColor DarkYellow
+}
+
+function Get-WorkspaceStatus([switch]$QuickScan, [switch]$HideUnmanagedHint) {
     $scanDesc = if ($QuickScan) { '快速本機掃描（只看不連線）' } else { '完整遠端對齊掃描（含抓取最新進度）' }
     Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
     Write-Host "  專案狀態掃描 · $scanDesc" -ForegroundColor Cyan
@@ -123,32 +135,40 @@ function Get-WorkspaceStatus([switch]$QuickScan) {
             $name = [string]$repository.folder
             $path = Join-Path $devRoot $name
             $status = Get-ManagedRepositoryStatus -RepositoryPath $path
-        if (-not $QuickScan -and $status.State -notin @('Missing', 'Error', 'Unknown', 'Conflict')) {
-            $safePath = $path.Replace('\', '/')
-            $null = @(git -c "safe.directory=$safePath" -C $path fetch origin --prune --quiet 2>$null)
-            if ($LASTEXITCODE -ne 0) {
-                $status.State = 'Unknown'; $status.Detail = '無法連線遠端或查詢失敗 (無法確認)'
-            } else {
-                $status = Get-ManagedRepositoryStatus -RepositoryPath $path
+            if (-not $QuickScan -and $status.State -notin @('Missing', 'Error', 'Unknown', 'Conflict')) {
+                $safePath = $path.Replace('\', '/')
+                $null = @(git -c "safe.directory=$safePath" -C $path fetch origin --prune --quiet 2>$null)
+                if ($LASTEXITCODE -ne 0) {
+                    $status.State = 'Unknown'; $status.Detail = '無法連線遠端或查詢失敗 (無法確認)'
+                } else {
+                    $status = Get-ManagedRepositoryStatus -RepositoryPath $path
+                }
             }
-        }
-        $repoVer = Get-RepositoryVersion -RepoPath $path
-        $status | Add-Member -NotePropertyName Index -NotePropertyValue $index -Force
-        $status | Add-Member -NotePropertyName Name -NotePropertyValue $name -Force
-        $status | Add-Member -NotePropertyName Version -NotePropertyValue $repoVer -Force
-        $results.Add($status)
-        Write-ProjectState $status
+            $repoVer = Get-RepositoryVersion -RepoPath $path
+            $status | Add-Member -NotePropertyName Index -NotePropertyValue $index -Force
+            $status | Add-Member -NotePropertyName Name -NotePropertyValue $name -Force
+            $status | Add-Member -NotePropertyName Version -NotePropertyValue $repoVer -Force
+            $results.Add($status)
+            Write-ProjectState $status
         }
     }
     Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
     $summary = $results | Group-Object State | ForEach-Object { "{0}：{1}" -f (Get-StateLabel $_.Name), $_.Count }
     Write-Host ("  狀態摘要 · {0}" -f ($summary -join '  ｜  ')) -ForegroundColor White
     Write-Host '────────────────────────────────────────────────────────────────────────' -ForegroundColor DarkCyan
+    if (-not $HideUnmanagedHint) {
+        Write-UnmanagedRepositoriesHint
+    }
     return $results.ToArray()
 }
 
 function Invoke-PullAll([object[]]$ScanList) {
+    $updatedCount = 0
     foreach ($item in $ScanList) {
+        if ($item.State -eq 'Unknown') {
+            Write-Host "🛡️  $($item.Name)：$($item.Detail)；已略過安全快轉。" -ForegroundColor Yellow
+            continue
+        }
         # 真正操作前重新檢查 Git 狀態 (安全規則 3)
         $fresh = Get-ManagedRepositoryStatus -RepositoryPath $item.Path
         if ($fresh.State -ne 'Behind') {
@@ -160,13 +180,22 @@ function Invoke-PullAll([object[]]$ScanList) {
         Write-Host "⏳ 正在安全快轉：$($item.Name) ($($fresh.Detail))" -ForegroundColor Yellow
         $safePath = $item.Path.Replace('\', '/')
         $null = @(git -c "safe.directory=$safePath" -C $item.Path merge --ff-only '@{upstream}' 2>$null)
-        if ($LASTEXITCODE -eq 0) { Write-Host "✅ $($item.Name)：已完成安全快轉" -ForegroundColor Green }
+        if ($LASTEXITCODE -eq 0) {
+            $updatedCount++
+            Write-Host "✅ $($item.Name)：已完成安全快轉" -ForegroundColor Green
+        }
         else { Write-Host "❌ $($item.Name)：安全快轉失敗，未自動合併。請先檢查 git status。" -ForegroundColor Red }
     }
+    return $updatedCount
 }
 
 function Invoke-PushExistingCommits([object[]]$ScanList) {
+    $pushedCount = 0
     foreach ($item in $ScanList) {
+        if ($item.State -eq 'Unknown') {
+            Write-Host "🛡️  $($item.Name)：$($item.Detail)；僅 Push 模式未進行任何提交或修改。" -ForegroundColor Yellow
+            continue
+        }
         # 真正操作前重新檢查 Git 狀態 (安全規則 3)
         $fresh = Get-ManagedRepositoryStatus -RepositoryPath $item.Path
         if ($fresh.State -ne 'Ahead') {
@@ -178,9 +207,13 @@ function Invoke-PushExistingCommits([object[]]$ScanList) {
         Write-Host "⏳ 正在推送既有提交：$($item.Name) ($($fresh.Detail))" -ForegroundColor Yellow
         $safePath = $item.Path.Replace('\', '/')
         $null = @(git -c "safe.directory=$safePath" -C $item.Path push 2>$null)
-        if ($LASTEXITCODE -eq 0) { Write-Host "✅ $($item.Name)：既有提交已推送" -ForegroundColor Green }
+        if ($LASTEXITCODE -eq 0) {
+            $pushedCount++
+            Write-Host "✅ $($item.Name)：既有提交已推送" -ForegroundColor Green
+        }
         else { Write-Host "❌ $($item.Name)：推送失敗；未建立新提交。" -ForegroundColor Red }
     }
+    return $pushedCount
 }
 
 function Invoke-CloneMissingRepositories {
@@ -222,16 +255,42 @@ function Invoke-DeployAgentConfiguration {
     if ($LASTEXITCODE -ne 0) { Write-Host '❌ Agent 設定未完成部署；請依上方訊息處理受保護目標。' -ForegroundColor Red }
 }
 
-$isQuick = ($Action -eq 'QuickScan')
-$current = Get-WorkspaceStatus -QuickScan:$isQuick
 switch ($Action) {
-    'Auto' { Invoke-CloneMissingRepositories; $current = Get-WorkspaceStatus; Invoke-PullAll $current; Invoke-PushExistingCommits (Get-WorkspaceStatus); break }
-    'Pull' { Invoke-PullAll $current; break }
-    'Push' { Invoke-PushExistingCommits $current; break }
-    'SyncAI' { Invoke-DeployAgentConfiguration; break }
-    'Scan' { break }
-    'QuickScan' { break }
+    'Auto' {
+        # 先補齊缺少的 Repository，再執行單次完整遠端掃描（避免重複三輪 git fetch）
+        Invoke-CloneMissingRepositories
+        $current = Get-WorkspaceStatus
+        $pulled = Invoke-PullAll $current
+        $pushed = Invoke-PushExistingCommits $current
+        if (($pulled + $pushed) -gt 0) {
+            $null = Get-WorkspaceStatus -QuickScan -HideUnmanagedHint
+        }
+        break
+    }
+    'Pull' {
+        $current = Get-WorkspaceStatus
+        [void](Invoke-PullAll $current)
+        break
+    }
+    'Push' {
+        $current = Get-WorkspaceStatus
+        [void](Invoke-PushExistingCommits $current)
+        break
+    }
+    'SyncAI' {
+        Invoke-DeployAgentConfiguration
+        break
+    }
+    'Scan' {
+        $null = Get-WorkspaceStatus
+        break
+    }
+    'QuickScan' {
+        $null = Get-WorkspaceStatus -QuickScan
+        break
+    }
     default {
+        $current = Get-WorkspaceStatus
         Write-Host ''
         Write-Host '  [1] ⚡ 智慧同步：安全 Pull → 部署受管 Agent 設定 → 僅 Push 既有提交' -ForegroundColor Yellow
         Write-Host '  [2] ⬇️  僅安全 Pull（只處理 Behind 且工作目錄乾淨的專案）'
@@ -240,9 +299,16 @@ switch ($Action) {
         Write-Host '  [0] 離開'
         $choice = (Read-Host '請輸入選項 (0-4)').Trim()
         switch ($choice) {
-            '1' { Invoke-PullAll $current; Invoke-DeployAgentConfiguration; Invoke-PushExistingCommits (Get-WorkspaceStatus) }
-            '2' { Invoke-PullAll $current }
-            '3' { Invoke-PushExistingCommits $current }
+            '1' {
+                $pulled = Invoke-PullAll $current
+                Invoke-DeployAgentConfiguration
+                $pushed = Invoke-PushExistingCommits $current
+                if (($pulled + $pushed) -gt 0) {
+                    $null = Get-WorkspaceStatus -QuickScan -HideUnmanagedHint
+                }
+            }
+            '2' { [void](Invoke-PullAll $current) }
+            '3' { [void](Invoke-PushExistingCommits $current) }
             '4' { Invoke-DeployAgentConfiguration }
             default { Write-Host '已離開，未執行任何寫入操作。' -ForegroundColor Gray }
         }

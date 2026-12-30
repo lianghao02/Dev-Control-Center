@@ -108,3 +108,37 @@
 
     return [PSCustomObject]$result
 }
+
+function Get-UnmanagedGitRepositories {
+    param(
+        [Parameter(Mandatory = $true)][string]$DevelopmentRoot,
+        [AllowEmptyCollection()][string[]]$ManagedFolders = @()
+    )
+
+    if (-not (Test-Path -LiteralPath $DevelopmentRoot -PathType Container)) {
+        return @()
+    }
+
+    $managedMap = @{}
+    foreach ($folder in $ManagedFolders) {
+        if (-not [string]::IsNullOrWhiteSpace($folder)) {
+            $managedMap[$folder.Trim()] = $true
+        }
+    }
+
+    $unmanaged = New-Object 'System.Collections.Generic.List[string]'
+    $dirs = @(Get-ChildItem -LiteralPath $DevelopmentRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
+    foreach ($dir in $dirs) {
+        if ($dir.Name.StartsWith('.')) {
+            continue
+        }
+        if ($managedMap.ContainsKey($dir.Name)) {
+            continue
+        }
+        if (Test-Path -LiteralPath (Join-Path $dir.FullName '.git')) {
+            $unmanaged.Add($dir.Name)
+        }
+    }
+
+    return $unmanaged.ToArray()
+}
