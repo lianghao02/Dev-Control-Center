@@ -344,6 +344,8 @@ function Invoke-DevHubAction {
 }
 
 function Get-MainMenuItems {
+    param([int]$RepoCount = 0)
+    $repoScopeText = if ($RepoCount -gt 0) { "$RepoCount 個專案" } else { '全部列管專案' }
     return @(
         [PSCustomObject]@{
             Key = '1'
@@ -363,7 +365,7 @@ function Get-MainMenuItems {
             BadgeKind = 'sync'
             What = '自動補下載缺少的專案、拉下最新進度，並上傳已 commit 的內容。'
             Impact = '還沒 commit 的修改會自動跳過不處理，絕不會覆蓋你的進度。'
-            When = '每天開工想一次對齊 20 個專案，或換電腦拉最新進度時。'
+            When = "每天開工想一次對齊 $repoScopeText，或換電腦拉最新進度時。"
         },
         [PSCustomObject]@{
             Key = '3'
@@ -810,7 +812,7 @@ if ($Action -ne 'Menu') {
 # 預覽模式（供單幀驗證排版與雙版本相容測試使用）
 if ($PreviewOnly) {
     $snap = Get-QuickDashboardSnapshot
-    $items = Get-MainMenuItems
+    $items = Get-MainMenuItems -RepoCount $snap.Total
     $frame = Build-DashboardFrame -Items $items -SelectedIndex 0 -Snapshot $snap -MenuHeading '日常操作選單'
     Write-Host $frame
     exit 0
@@ -821,12 +823,12 @@ if (-not [Console]::IsInputRedirected) {
     try { Clear-Host } catch {}
 }
 $snapshot = Get-QuickDashboardSnapshot -ShowProgress
-$mainItems = Get-MainMenuItems
 $advItems = Get-AdvancedMenuItems
 $mainIdx = 0
 $advIdx = 0
 
 while ($true) {
+    $mainItems = Get-MainMenuItems -RepoCount $snapshot.Total
     $pick = Read-MenuSelection -Items $mainItems -SelectedIndexRef ([ref]$mainIdx) -Snapshot $snapshot -MenuHeading '日常操作選單'
     if ($pick -eq 'QUIT') {
         try { Clear-Host } catch {}
