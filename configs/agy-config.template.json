@@ -27,6 +27,11 @@
   },
   "userSettings": {
     "conversationWidth": "CONVERSATION_WIDTH_DEFAULT",
+    "customThemeSeedsDark": {
+      "background": "#101010",
+      "foregroundOverride": "#FFFFFF",
+      "primary": "#FFC799"
+    },
     "customThemeSeedsLight": {
       "background": "#F9F9F9",
       "foregroundOverride": "#101010",
@@ -44,15 +49,22 @@
         "command(where)",
         "command(cd)",
         "command(npm view)",
-        "mcp(playwright/browser_snapshot)",
-        "mcp(playwright/browser_resize)",
-        "mcp(playwright/browser_tabs)",
-        "mcp(playwright/browser_handle_dialog)",
-        "mcp(playwright/browser_type)",
+        "mcp(playwright/browser_click)",
+        "mcp(playwright/browser_close)",
+        "mcp(playwright/browser_console_messages)",
+        "mcp(playwright/browser_evaluate)",
         "mcp(playwright/browser_find)",
-        "mcp(playwright/browser_wait_for)",
+        "mcp(playwright/browser_handle_dialog)",
+        "mcp(playwright/browser_navigate)",
         "mcp(playwright/browser_press_key)",
-        "read_url(github.com)"
+        "mcp(playwright/browser_resize)",
+        "mcp(playwright/browser_snapshot)",
+        "mcp(playwright/browser_tabs)",
+        "mcp(playwright/browser_take_screenshot)",
+        "mcp(playwright/browser_type)",
+        "mcp(playwright/browser_wait_for)",
+        "read_url(github.com)",
+        "read_url(lianghao02.github.io)"
       ]
     },
     "permissionGrantsV2Migrated": true,
@@ -60,6 +72,7 @@
     "remoteControlEnabled": false,
     "themeMode": "THEME_MODE_INHERIT",
     "useAiCredits": false,
-    "verboseConversationSteps": false
+    "verboseConversationSteps": false,
+    "voiceName": "Fola"
   }
 }

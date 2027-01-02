@@ -131,14 +131,6 @@
       "notes": "Antigravity 側邊欄監控面板外掛（Context Window、Token 拆解、Git 漂移與 Smart Handoff）"
     },
     {
-      "name": "product-design",
-      "sourceType": "bundle",
-      "target": "plugins/product-design",
-      "enabled": true,
-      "requiresAuth": false,
-      "notes": "本機獨立 UI／UX 分析外掛（無公開 Marketplace 來源，由本機匯出搬家包補充匯入）"
-    },
-    {
       "name": "swarm",
       "sourceType": "builtin",
       "target": "",

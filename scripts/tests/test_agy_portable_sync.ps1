@@ -194,6 +194,22 @@ try {
               (Test-Path -LiteralPath $restoredLongFile) -and
               (Test-Path -LiteralPath (Join-Path $convUnzipped 'conversation_summaries.db'))
     Report-Test '7. 對話紀錄冷備份壓縮測試' $convOk 'export_agy_bundle.ps1 -IncludeConversations 與 longpath_zip.py 可正常封存及還原 >260 字元長路徑'
+
+    # 7. 測試無 agy CLI 時：Marketplace 外掛優雅提醒不中斷，且自帶 setup.cjs 的本地 Git 外掛可 fallback 安裝並完成 config 合併
+    $mockNoCliProfile = Join-Path $tempRoot 'no-cli-pc'
+    $mockNoCliPlugins = Join-Path $mockNoCliProfile '.gemini\config\plugins'
+    New-Item -ItemType Directory -Path $mockNoCliPlugins -Force | Out-Null
+    foreach ($p in @($manifest['plugins'])) {
+        if ([string]$p['sourceType'] -eq 'git') {
+            New-Item -ItemType Directory -Path (Join-Path $mockNoCliPlugins ([string]$p['name'])) -Force | Out-Null
+        }
+    }
+    $noCliOut = (& $syncScript -Execute -ProfileRoot $mockNoCliProfile -ConfigPath (Join-Path $homeRepo 'configs\agy-config.template.json')) -join "`n"
+    $noCliConfigLoaded = Read-JsonAsOrderedTable (Join-Path $mockNoCliProfile '.gemini\config\config.json')
+    $noCliOk = ($noCliOut -match 'Plugins Manager 手動點擊安裝') -and
+               ($noCliOut -match 'egm@antigravity-plugins-official') -and
+               ($noCliConfigLoaded['userSettings']['voiceName'] -eq 'Fola')
+    Report-Test '8. 無 agy CLI 雲端同步降級測試' $noCliOk '無 agy CLI 時不因商店外掛中斷，改列手動清單並順利完成設定範本合併'
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
         $longZipCleanup = Join-Path $homeRepo 'scripts\lib\longpath_zip.py'

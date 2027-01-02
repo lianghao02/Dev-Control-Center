@@ -52,6 +52,77 @@ $canInvokeAgyCli = ($null -ne $agyCli) -and $isDefaultProfile
 $pluginManifest = Read-JsonAsOrderedTable $pluginManifestPath
 $authReminders = [System.Collections.Generic.List[object]]::new()
 $bundleMissing = [System.Collections.Generic.List[string]]::new()
+$manualMarketplace = [System.Collections.Generic.List[string]]::new()
+
+function Install-GitPluginWithoutCli {
+    param(
+        [Parameter(Mandatory = $true)][string]$CloneDir,
+        [Parameter(Mandatory = $true)][string]$PluginDir,
+        [Parameter(Mandatory = $true)][string]$GeminiConfigDir,
+        [Parameter(Mandatory = $true)][string]$ProfileRootPath
+    )
+
+    $nodeCmd = Get-Command 'node.exe', 'node' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $installMjs = Join-Path $CloneDir 'scripts\install.mjs'
+    $setupCjs = Join-Path $CloneDir 'setup.cjs'
+    $serverJs = Join-Path $CloneDir 'server.js'
+    $libCliJs = Join-Path $CloneDir 'lib\cli.js'
+
+    if ($null -ne $nodeCmd -and (Test-Path -LiteralPath $installMjs -PathType Leaf)) {
+        & $nodeCmd.Source $installMjs install --no-enable --target $PluginDir
+        if ($LASTEXITCODE -ne 0) { throw "Node 安裝器執行失敗：$installMjs" }
+        return
+    }
+
+    if ($null -ne $nodeCmd -and (Test-Path -LiteralPath $setupCjs -PathType Leaf)) {
+        $prevAgyConfigDir = $env:ANTIGRAVITY_CONFIG_DIR
+        try {
+            $env:ANTIGRAVITY_CONFIG_DIR = $GeminiConfigDir
+            & $nodeCmd.Source $setupCjs
+            if ($LASTEXITCODE -ne 0) { throw "Node 安裝器執行失敗：$setupCjs" }
+        } finally {
+            if ($null -eq $prevAgyConfigDir) {
+                Remove-Item Env:ANTIGRAVITY_CONFIG_DIR -ErrorAction SilentlyContinue
+            } else {
+                $env:ANTIGRAVITY_CONFIG_DIR = $prevAgyConfigDir
+            }
+        }
+        return
+    }
+
+    if ($null -ne $nodeCmd -and (Test-Path -LiteralPath $serverJs -PathType Leaf) -and (Test-Path -LiteralPath $libCliJs -PathType Leaf)) {
+        $prevUserProfile = $env:USERPROFILE
+        $prevHome = $env:HOME
+        try {
+            $env:USERPROFILE = $ProfileRootPath
+            $env:HOME = $ProfileRootPath
+            & $nodeCmd.Source $serverJs install
+            if ($LASTEXITCODE -ne 0) { throw "Node 安裝器執行失敗：$serverJs install" }
+        } finally {
+            if ($null -eq $prevUserProfile) {
+                Remove-Item Env:USERPROFILE -ErrorAction SilentlyContinue
+            } else {
+                $env:USERPROFILE = $prevUserProfile
+            }
+            if ($null -eq $prevHome) {
+                Remove-Item Env:HOME -ErrorAction SilentlyContinue
+            } else {
+                $env:HOME = $prevHome
+            }
+        }
+        return
+    }
+
+    if (-not (Test-Path -LiteralPath (Join-Path $CloneDir 'plugin.json') -PathType Leaf)) {
+        throw "外掛來源缺少 plugin.json 且無內建安裝器：$CloneDir"
+    }
+
+    New-Item -ItemType Directory -Path $PluginDir -Force | Out-Null
+    foreach ($child in Get-ChildItem -LiteralPath $CloneDir -Force) {
+        if ($child.Name -eq '.git') { continue }
+        Copy-Item -LiteralPath $child.FullName -Destination (Join-Path $PluginDir $child.Name) -Recurse -Force
+    }
+}
 
 Write-Output '================================================='
 Write-Output ' Antigravity (AGY) 外掛與環境設定同步'
@@ -131,7 +202,9 @@ if (-not $SkipPlugins) {
 
             if ($sourceType -eq 'marketplace') {
                 if (-not $canInvokeAgyCli) {
-                    throw "找不到 agy CLI（或處於隔離設定檔測試），無法從 Marketplace 安裝：$target"
+                    Write-Output "Manual marketplace install needed (無 agy CLI): $name ($target)"
+                    $manualMarketplace.Add("$name ($target)")
+                    continue
                 }
                 Write-Output "Installing plugin from marketplace: $target"
                 & $agyCli plugin install $target
@@ -140,9 +213,6 @@ if (-not $SkipPlugins) {
             }
 
             if ($sourceType -eq 'git') {
-                if (-not $canInvokeAgyCli) {
-                    throw "找不到 agy CLI，且未提供離線外掛備份，無法安裝 Git 外掛：$name"
-                }
                 if (-not $tempCloneRoot) {
                     $tempCloneRoot = Join-Path ([IO.Path]::GetTempPath()) ("agy-plugin-clone-" + [Guid]::NewGuid().ToString('N'))
                     New-Item -ItemType Directory -Path $tempCloneRoot -Force | Out-Null
@@ -151,8 +221,14 @@ if (-not $SkipPlugins) {
                 Write-Output "Cloning open-source plugin: $target"
                 & git clone --depth 1 $target $cloneDir
                 if ($LASTEXITCODE -ne 0) { throw "Git clone 外掛失敗：$target" }
-                & $agyCli plugin install $cloneDir
-                if ($LASTEXITCODE -ne 0) { throw "安裝 Git 外掛失敗：$name" }
+                if ($canInvokeAgyCli) {
+                    & $agyCli plugin install $cloneDir
+                    if ($LASTEXITCODE -ne 0) { throw "安裝 Git 外掛失敗：$name" }
+                } else {
+                    Write-Output "Installing Git plugin via standalone fallback (無 agy CLI): $name"
+                    Install-GitPluginWithoutCli -CloneDir $cloneDir -PluginDir $pluginDir -GeminiConfigDir $geminiConfigDir -ProfileRootPath $profileRootPath
+                    Write-Output "Installed Git plugin via fallback: $name"
+                }
                 continue
             }
 
@@ -189,6 +265,14 @@ if (-not $SkipConfig) {
         }
         Write-OrderedTableAsJson -Path $targetConfigPath -Data $mergedConfig
         Write-Output "Synced config: $targetConfigPath"
+    }
+}
+
+if ($manualMarketplace.Count -gt 0) {
+    Write-Output ''
+    Write-Output '提醒：此電腦未安裝 agy CLI，請開啟 Antigravity 的 Plugins Manager 手動點擊安裝以下商店外掛：'
+    foreach ($item in $manualMarketplace) {
+        Write-Output "  - $item"
     }
 }
 
