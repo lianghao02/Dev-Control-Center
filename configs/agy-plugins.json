@@ -19,6 +19,14 @@
       "notes": "第三方套件與框架文件即時查詢"
     },
     {
+      "name": "egm",
+      "sourceType": "marketplace",
+      "target": "egm@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Elephant-Goldfish Model（大象與金魚設計與獨立審查工作流）"
+    },
+    {
       "name": "firebase",
       "sourceType": "marketplace",
       "target": "firebase@antigravity-plugins-official",
@@ -67,6 +75,14 @@
       "notes": "Google Antigravity Python SDK 開發支援"
     },
     {
+      "name": "google_maps_platform",
+      "sourceType": "marketplace",
+      "target": "google_maps_platform@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Google Maps Platform APIs 整合技能與工具"
+    },
+    {
       "name": "gsheets",
       "sourceType": "marketplace",
       "target": "gsheets@antigravity-plugins-official",
@@ -81,6 +97,14 @@
       "enabled": true,
       "requiresAuth": true,
       "authHint": "新電腦請於 Plugins Manager 授權 Google Slides 帳號"
+    },
+    {
+      "name": "modern-web-guidance-plugin",
+      "sourceType": "marketplace",
+      "target": "modern-web-guidance-plugin@antigravity-plugins-official",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "Chrome 官方現代網頁開發最佳實踐與擴充功能指南"
     },
     {
       "name": "agy-fast",
@@ -100,11 +124,19 @@
     },
     {
       "name": "agy-cockpit",
-      "sourceType": "bundle",
-      "target": "plugins/agy-cockpit",
+      "sourceType": "git",
+      "target": "https://github.com/subamanis/agy-cockpit.git",
       "enabled": true,
       "requiresAuth": false,
-      "notes": "無公開 Marketplace 來源之本機外掛，由本機匯出搬家包補充匯入"
+      "notes": "Antigravity 側邊欄監控面板外掛（Context Window、Token 拆解、Git 漂移與 Smart Handoff）"
+    },
+    {
+      "name": "product-design",
+      "sourceType": "bundle",
+      "target": "plugins/product-design",
+      "enabled": true,
+      "requiresAuth": false,
+      "notes": "本機獨立 UI／UX 分析外掛（無公開 Marketplace 來源，由本機匯出搬家包補充匯入）"
     },
     {
       "name": "swarm",
