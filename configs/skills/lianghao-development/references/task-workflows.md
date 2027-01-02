@@ -40,14 +40,14 @@
 2. 依 [交接範本](../templates/handoff.md) 更新單一 `HANDOFF.md`，誠實記錄已完成、刻意未修改、驗證證據、未驗證項目與 `🔴 / 🟡 / 🟢` 待辦。
 3. **對話過長切換指引**：
    - **Codex 環境**（無自動 Hook）：自行以約 **15 輪（黃燈）／25 輪（紅燈）** 作為換新對話參考，更新 `HANDOFF.md` 並以白話提醒使用者。
-   - **Antigravity 環境**：當本階段告一段落或使用者主動要求切換，且具備三個對話管理環境變數（`ANTIGRAVITY_LS_ADDRESS`、`ANTIGRAVITY_CSRF_TOKEN`、`ANTIGRAVITY_CONVERSATION_ID`）時，擬好 `[專案名] <版本或主題>｜<重點>` 新舊標題並用 `ask_question` 顯示 4 選 1 白話卡片；務必透過內建終端機（`run_command`，勿用 MCP 殼層工具）執行 `session-handoff.mjs`（多行初始 Prompt 改用 `--prompt-file` 避免跳脫錯誤），並回附 `[前往新對話](conversation://<id>)`。
+   - **Antigravity 環境**：本階段告一段落或使用者主動喊「換新對話」，且具備 `ANTIGRAVITY_LS_ADDRESS`、`ANTIGRAVITY_CSRF_TOKEN`、`ANTIGRAVITY_CONVERSATION_ID` 時，先擬 `[專案名] <版本或主題>｜<重點>` 新舊標題並以 `ask_question` 顯示 4 選 1 白話卡片（① 交接改名再開空白新對話〔推薦〕② 同上並讓新對話先讀交接檔 ③ 只改名不開新 ④ 留原對話）。點選後務必經內建終端機（`run_command`，勿用 MCP 殼層）執行 `00_Dev-Control-Center/configs/hooks/session-handoff.mjs`（無該目錄時讀 `%USERPROFILE%\.gemini\config\hooks.json` 取同目錄腳本）：① `--old-title --new-title`、② 加 `--prompt`（多行改用 `--prompt-file`）、③ `--old-title --rename-only`、④ 不執行；預設補 `handed-off` 不封存並附 `[前往新對話](conversation://<id>)`。
 
 ## 4. 交付前檢查（提交、推送或建立 PR）
 
 > `commit`、`push`、建立 PR 或任何遠端寫入，皆須先取得使用者當次明確同意。
 
 1. **Git 狀態**：執行 `git status --short --branch` 確認分支與遠端；有未提交變更時不得直接 `git pull`。
-2. **最小相關測試**：依專案既有設定跑相關測試；不為測試改寫產品設定或臨時加裝套件。
+2. **最小相關測試**：依專案既有設定跑相關測試；不為測試改寫產品設定或臨時加裝套件，亦嚴禁刪減斷言、`skip` 或放寬門檻來湊綠燈。
 3. **Web 實測（如適用）**：依 `webapp-testing` 優先用 Agent 內建瀏覽器或專案既有 Node.js Playwright，確認核心互動、零未捕捉例外與必要截圖。
 4. **差異與格式**：提交前跑 `git diff --cached --check` 與 `git diff --cached`，並用 `git diff --check`、`git status --short` 核對未暫存檔；推送或建 PR 前對目標分支跑 `git diff --check origin/main...HEAD`。
 5. **敏感資料掃描**：僅掃描即將交付的異動，確認無 API 金鑰、權杖、私鑰、密碼連線字串、硬編碼本機路徑（如 `C:\Users\...` 或固定磁碟代號）、本機設定檔（如 `%USERPROFILE%\.lianghao\config.json`）或大型測試暫存檔。偵測到疑似值時絕不重印完整內容，僅回報檔案與行號並中止建議提交。
